@@ -106,8 +106,8 @@ public class TargetMapPlayer : MonoBehaviour
     void Update()
     {
         if (castingGameScript == null ||
-            castingGameScript.Player == null ||
-            castingGameScript.Player.CastingState != CastState.Channeling)
+            PlayerController.Instance == null ||
+            PlayerController.Instance.CastingState != CastState.Channeling)
         {
             return;
         }

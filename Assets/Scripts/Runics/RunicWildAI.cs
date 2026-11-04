@@ -308,9 +308,9 @@ public class RunicWildAI : MonoBehaviour
             }
         }
 
-        if (fleePlayer && runic.Player != null)
+        if (fleePlayer && PlayerController.Instance != null)
         {
-            Vector3 playerPosition = runic.Player.transform.position;
+            Vector3 playerPosition = PlayerController.Instance.transform.position;
             float distance = (playerPosition - transform.position).sqrMagnitude;
             if (distance < nearestDistance)
             {
@@ -351,8 +351,8 @@ public class RunicWildAI : MonoBehaviour
             case FleeThreatType.Runic when activeRunicThreat != null:
                 threatPosition = activeRunicThreat.transform.position;
                 return true;
-            case FleeThreatType.Player when runic.Player != null:
-                threatPosition = runic.Player.transform.position;
+            case FleeThreatType.Player when PlayerController.Instance != null:
+                threatPosition = PlayerController.Instance.transform.position;
                 return true;
             case FleeThreatType.EnvironmentObject when activeEnvironmentThreat != null:
                 threatPosition = activeEnvironmentThreat.position;

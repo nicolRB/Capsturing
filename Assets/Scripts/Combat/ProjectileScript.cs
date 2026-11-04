@@ -115,7 +115,7 @@ public class ProjectileScript : MonoBehaviour
 
         PlayerController targetPlayer = other.GetComponent<PlayerController>();
         if (targetPlayer == null)
-            targetPlayer = other.GetComponentInParent<PlayerController>();
+            targetPlayer = other.GetComponentInParent<PlayerController>();  
 
         if (hitEffectPrefab != null)
         {

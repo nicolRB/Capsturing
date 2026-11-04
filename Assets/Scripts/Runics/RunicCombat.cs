@@ -116,7 +116,7 @@ public class RunicCombat : MonoBehaviour
             usingSkill = false;
 
         if (runic.ActState == BehaviorState.CommandedAttack)
-            currentTarget = runic.Player.CommandedTarget;
+            currentTarget = PlayerController.Instance.CommandedTarget;
 
         if (currentTarget == null)
             return;
@@ -821,7 +821,7 @@ public class RunicCombat : MonoBehaviour
     private Transform GetCurrentTargetTransform()
     {
         if (playerTarget)
-            return runic.Player != null ? runic.Player.transform : null;
+            return PlayerController.Instance != null ? PlayerController.Instance.transform : null;
 
         return currentTarget != null ? currentTarget.transform : null;
     }

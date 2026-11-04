@@ -34,7 +34,6 @@ public abstract class SpellBase : MonoBehaviour
 
     [Header("References")]
     public SpellcastingCoordinator spellcastingCoordinator;
-    public PlayerController player;
     public PointTargetScript pointTarget;
     public ChannelingPercentageCounterScript percentageCounter;
 
@@ -46,7 +45,6 @@ public abstract class SpellBase : MonoBehaviour
     public virtual void Start()
     {
         if (spellcastingCoordinator == null) spellcastingCoordinator = FindFirstObjectByType<SpellcastingCoordinator>();
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
         if (pointTarget == null) pointTarget = FindFirstObjectByType<PointTargetScript>();
         if (percentageCounter == null) percentageCounter = FindFirstObjectByType<ChannelingPercentageCounterScript>();
     }

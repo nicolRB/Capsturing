@@ -4,27 +4,22 @@ public class PlayerAnimationCoordinator : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Animator animator;
-    [SerializeField] private PlayerController player;
 
     private Vector3 lastPosition;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Awake()
     {
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
-        if (player == null)
-            player = GetComponentInChildren<PlayerController>();
 
         lastPosition = transform.position;
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
-        if (animator == null || player == null) return;
+        if (animator == null || PlayerController.Instance == null) return;
 
-        animator.SetBool("IsGrounded", player.IsGrounded());
+        animator.SetBool("IsGrounded", PlayerController.Instance.IsGrounded());
 
         // Doesn't alter the value on game paused
         if (Time.deltaTime <= 0f) return;
@@ -45,7 +40,14 @@ public class PlayerAnimationCoordinator : MonoBehaviour
 
     public void ResetToIdle()
     {
-        if (animator == null) return;
+        if (animator == null)
+            animator = GetComponentInChildren<Animator>();
+
+        if (animator == null)
+        {
+            Debug.LogWarning("PlayerAnimationCoordinator is missing an Animator reference.", this);
+            return;
+        }
 
         animator.Rebind();
 

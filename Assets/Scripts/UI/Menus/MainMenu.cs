@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.UI;
+
 
 #if UNITY_EDITOR
 using UnityEditor;
@@ -6,6 +8,47 @@ using UnityEditor;
 
 public class MainMenu : MonoBehaviour
 {
+    [SerializeField] private Button continueButton;
+
+    private void OnEnable()
+    {
+        if (GameFlowManager.Instance != null)
+            GameFlowManager.Instance.SetState(GameStateType.MainMenu);
+        else
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        if (continueButton == null)
+        {
+            Debug.LogError("MainMenu: Continue button reference is not assigned.", this);
+            return;
+        }
+
+        continueButton.interactable = SaveManager.Instance != null
+            && SaveManager.Instance.GetMostRecentSaveFile() != null;
+    }
+
+    public void ContinueGame()
+    {
+        if (SaveManager.Instance == null)
+        {
+            Debug.LogError("MainMenu: SaveManager instance not found.", this);
+            return;
+        }
+
+        string saveFile = SaveManager.Instance.GetMostRecentSaveFile();
+        if (string.IsNullOrEmpty(saveFile))
+        {
+            continueButton.interactable = false;
+            Debug.LogWarning("MainMenu: No save file is available to continue.");
+            return;
+        }
+
+        SaveManager.Instance.LoadGameAndChangeScene(saveFile);
+    }
+
     public void QuitGame()
     {
         #if UNITY_EDITOR

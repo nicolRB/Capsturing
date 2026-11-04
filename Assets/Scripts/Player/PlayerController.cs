@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public enum RunicFightingCommand { Pacific, Escort, Aggressive }
 public enum RunicPointCommand { Stand, Scout, Patrol, Ignore }
@@ -88,6 +90,7 @@ public class PlayerController : MonoBehaviour
 
     private Rigidbody rb;
     private CapsuleCollider capsule;
+    private Vector3 movementDirection;
 
     [Header("State Flags")]
     [SerializeField] private bool moving = false;
@@ -109,7 +112,6 @@ public class PlayerController : MonoBehaviour
     [Header("References")]
     [SerializeField] private GameObject playerCharacter;
     [SerializeField] private CameraController cameraController;
-    [SerializeField] private CameraCollision cameraCollision;
     [SerializeField] private MenuManager menuManager;
     [SerializeField] private GameObject playerHUD;
     [SerializeField] private CanvasGroup hudCanvasGroup;
@@ -122,11 +124,19 @@ public class PlayerController : MonoBehaviour
     private bool useAimIndicator = true;
     private float groundedGraceTimer;
     private bool frozen;
+    private bool wantsToFaceCamera;
 
     public GameObject PlayerCharacter => playerCharacter;
     public CameraController CameraController => cameraController;
-    public CameraCollision CameraCollision => cameraCollision;
-    public MenuManager MenuManager => menuManager;
+    public MenuManager MenuManager
+    {
+        get
+        {
+            if (menuManager == null)
+                menuManager = FindFirstObjectByType<MenuManager>();
+            return menuManager;
+        }
+    }
     public GameObject PlayerHUD => playerHUD;
     public GameObject AimIndicator => aimIndicator;
     public bool UseAimIndicator => useAimIndicator;
@@ -136,38 +146,36 @@ public class PlayerController : MonoBehaviour
     public RunicCommands RunicCommand => runicCommand;
     public SummonedRunicUI RunicUI => summonedRunicUI;
     public Rigidbody Rb => rb;
+    private bool InputBlocked =>
+    frozen || (GameFlowManager.Instance != null && GameFlowManager.Instance.IsGamePaused);
 
     private void Awake()
     {
-        
         if (Instance != null && Instance != this)
         {
-            Debug.LogWarning(
-                $"PlayerController duplicado em '{name}' (cena '{gameObject.scene.name}'). " +
-                $"Mantendo '{Instance.name}' (cena '{Instance.gameObject.scene.name}').", this);
-            Destroy(gameObject);
+            Debug.LogWarning($"PlayerController duplicated in '{name}'. Keeping '{Instance.name}'.", this);
             return;
         }
         Instance = this;
-        DontDestroyOnLoad(gameObject);
 
         rb = GetComponent<Rigidbody>();
         capsule = GetComponent<CapsuleCollider>();
         runicCommand = GetComponent<RunicCommands>();
 
         if (rb == null)
-            Debug.LogError("Rigidbody missing on Player!");
+        {
+            Debug.LogWarning("PlayerController is missing the required Rigidbody component.", this);
+            enabled = false;
+            return;
+        }
+
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
+
         if (capsule == null)
-            Debug.LogError("CapsuleCollider missing on Player!");
+            Debug.LogWarning("PlayerController is missing the required CapsuleCollider component.", this);
 
         SettingsManager.OnSettingsChanged += Apply;
-        Apply(SettingsManager.Current);
-    }
 
-    void OnDisable() => SettingsManager.OnSettingsChanged -= Apply;
-
-    private void Start()
-    {
         currentSpeed = jogSpeed;
         if (cameraController == null) 
             cameraController = FindFirstObjectByType<CameraController>();
@@ -178,9 +186,6 @@ public class PlayerController : MonoBehaviour
         if (playerHUD == null) 
             playerHUD = GameObject.Find("PlayerHUD");
 
-        if (cameraCollision == null) 
-            cameraCollision = FindFirstObjectByType<CameraCollision>();
-
         if (playerCharacter == null) 
             playerCharacter = gameObject;
 
@@ -190,12 +195,23 @@ public class PlayerController : MonoBehaviour
         if (summonedRunicUI == null)
         {
             summonedRunicUI = FindFirstObjectByType<SummonedRunicUI>();
-            summonedRunicUI.gameObject.SetActive(false);
+            if (summonedRunicUI != null)
+                summonedRunicUI.gameObject.SetActive(false);
         }
 
         if (animationCoordinator == null)
             animationCoordinator = GetComponent<PlayerAnimationCoordinator>();
+
+        WarnIfMissing(cameraController, nameof(cameraController));
+        WarnIfMissing(menuManager, nameof(menuManager));
+        WarnIfMissing(aimIndicator, nameof(aimIndicator));
+        WarnIfMissing(spellcastingCoordinator, nameof(spellcastingCoordinator));
+        WarnIfMissing(animationCoordinator, nameof(animationCoordinator));
+
+        Apply(SettingsManager.Current);
     }
+
+    void OnDisable() => SettingsManager.OnSettingsChanged -= Apply;
 
     public void SetCastingState(CastState newState)
     {
@@ -214,7 +230,12 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (frozen) return;
+        if (InputBlocked)
+        {
+            moving = false; // evita ficar com a animação de andar "presa"
+            movementDirection = Vector3.zero;
+            return;
+        }
 
         if (groundedGraceTimer > 0f)
             groundedGraceTimer -= Time.deltaTime;
@@ -225,12 +246,12 @@ public class PlayerController : MonoBehaviour
         HandleRotation();
         UpdateCooldowns();
         if (currentHP <= 0) Die();
-        if (castingState == CastState.Aiming && useAimIndicator) 
+        if (castingState == CastState.Aiming && useAimIndicator && aimIndicator != null)
         {
             aimIndicator.SetActive(true);
             AimIndicatorAnimation();
         }
-        else if (aimIndicator.activeSelf) aimIndicator.SetActive(false);
+        else if (aimIndicator != null && aimIndicator.activeSelf) aimIndicator.SetActive(false);
 
         if (invencibilityTime > 0)
             invencibilityTime -= Time.deltaTime;
@@ -238,7 +259,19 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (frozen) return;
+        if (InputBlocked) return;
+
+        if (wantsToFaceCamera && !isDashing && cameraController != null)
+        {
+            Quaternion target = Quaternion.Euler(0f, cameraController.yRotation, 0f);
+            rb.MoveRotation(Quaternion.Slerp(rb.rotation, target, Time.fixedDeltaTime * 15f));
+        }
+
+        if (isDashing)
+            AdvanceDashPhysics();
+        else if (movementDirection.sqrMagnitude > 0f)
+            rb.MovePosition(rb.position + movementDirection * currentSpeed * Time.fixedDeltaTime);
+
         HandleJumpPhysics();
     }
 
@@ -261,7 +294,7 @@ public class PlayerController : MonoBehaviour
             moveInput.x += 1f;
 
         moveInput = moveInput.normalized;
-        Vector3 movement = transform.forward * moveInput.y + transform.right * moveInput.x;
+        movementDirection = transform.forward * moveInput.y + transform.right * moveInput.x;
 
         if (moveInput.magnitude > 0.1f)
             moving = true;
@@ -281,9 +314,6 @@ public class PlayerController : MonoBehaviour
                 targetSpeed = sprintSpeed;
 
             currentSpeed = Mathf.Lerp(currentSpeed, targetSpeed, Time.deltaTime * 5f);
-
-            // Use Rigidbody for movement to avoid overriding physics
-            rb.MovePosition(rb.position + movement * currentSpeed * Time.deltaTime);
         }
     }
 
@@ -338,20 +368,27 @@ public class PlayerController : MonoBehaviour
             isHoldingShift = false;
         }
 
-        if (isDashing)
-        {
-            float dashProgress = dashTimer / dashDuration;
-            rb.MovePosition(rb.position + dashDirection * dashForce * dashProgress * Time.fixedDeltaTime);
-            dashTimer -= Time.deltaTime;
+    }
 
-            if (dashTimer <= 0f)
-            {
-                isDashing = false;
-                Vector3 velocity = rb.linearVelocity;
-                velocity.x = 0f;
-                velocity.z = 0f;
-                rb.linearVelocity = velocity;
-            }
+    private void AdvanceDashPhysics()
+    {
+        if (dashDuration <= 0f)
+        {
+            isDashing = false;
+            return;
+        }
+
+        float dashProgress = dashTimer / dashDuration;
+        rb.MovePosition(rb.position + dashDirection * dashForce * dashProgress * Time.fixedDeltaTime);
+        dashTimer -= Time.fixedDeltaTime;
+
+        if (dashTimer <= 0f)
+        {
+            isDashing = false;
+            Vector3 velocity = rb.linearVelocity;
+            velocity.x = 0f;
+            velocity.z = 0f;
+            rb.linearVelocity = velocity;
         }
     }
 
@@ -377,7 +414,8 @@ public class PlayerController : MonoBehaviour
             lv.y = 0f;
             rb.linearVelocity = lv;
             
-            animationCoordinator.JumpAnimation();
+            if (animationCoordinator != null)
+                animationCoordinator.JumpAnimation();
 
             rb.AddForce(Vector3.up * jumpForce, ForceMode.VelocityChange);
 
@@ -389,23 +427,19 @@ public class PlayerController : MonoBehaviour
     // ---------------- ROTATION ----------------
     private void HandleRotation()
     {
-        if (castingState == CastState.Channeling || isDashing || menuManager.CurrentMenu != null) return;
+        if (menuManager == null) return;
 
-        if (moving || Mouse.current.rightButton.isPressed || Mouse.current.leftButton.isPressed 
-        || Keyboard.current[runKey].isPressed || castingState == CastState.Aiming)
+        if (castingState == CastState.Channeling || isDashing || menuManager.CurrentMenu != null)
         {
-            // player rotates with the camera
-            Quaternion targetRotation = Quaternion.Euler(0f, cameraController.yRotation, 0f);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Time.deltaTime * 15f);
+            wantsToFaceCamera = false;
+            return;
         }
-        else
-        {
-            // rotates only camera
-            float mouseX = Mouse.current.delta.x.ReadValue()
-                        * cameraSensitivity * Time.deltaTime;
 
-            cameraController.yRotation += mouseX;
-        }
+        wantsToFaceCamera = moving
+            || Mouse.current.rightButton.isPressed
+            || Mouse.current.leftButton.isPressed
+            || Keyboard.current[runKey].isPressed
+            || castingState == CastState.Aiming;
     }
 
     // ---------------- COOLDOWNS ----------------
@@ -450,12 +484,21 @@ public class PlayerController : MonoBehaviour
         maxHP = data.playerMaxHP;
         currentHP = data.playerHP;
         Vector3 loadedPosition = new Vector3(data.playerPosition[0], data.playerPosition[1], data.playerPosition[2]);
-        float loadedRotation = data.playerRotation;
+        Quaternion loadedRotation = Quaternion.Euler(0f, data.playerRotation, 0f);
 
-        playerCharacter.transform.position = loadedPosition;
-        playerCharacter.transform.rotation = Quaternion.Euler(0f, loadedRotation, 0f); // Reset rotation
+        movementDirection = Vector3.zero;
+        moving = false;
+        wantsToFaceCamera = false;
+        isDashing = false;
+        dashTimer = 0f;
+        jumpBufferTimer = 0f;
 
-        spellcastingCoordinator.SetSpellCooldowns(data.spellCooldownList);
+        TeleportTo(loadedPosition, loadedRotation);
+
+        if (spellcastingCoordinator != null)
+            spellcastingCoordinator.SetSpellCooldowns(data.spellCooldownList);
+        else
+            Debug.LogWarning("PlayerController cannot load spell cooldowns because spellcastingCoordinator is missing.", this);
     }
 
     public void PopulateSaveData(SaveDataContainer data)
@@ -600,28 +643,25 @@ public class PlayerController : MonoBehaviour
     {
         groundedGraceTimer = 0.3f;
 
-        // Zera a velocidade para não carregar o momento da cena anterior
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
+        if (!rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
 
         rb.position = position;
         rb.rotation = rotation;
         transform.SetPositionAndRotation(position, rotation);
 
-        // Alinha a câmera com a direção do EntryPoint
         if (cameraController != null)
             cameraController.yRotation = rotation.eulerAngles.y;
 
-        // Cancela estados que poderiam continuar rodando
         isDashing = false;
         dashTimer = 0f;
         Physics.SyncTransforms();
 
         if (animationCoordinator != null)
             animationCoordinator.ResetToIdle();
-
-        Debug.Log("Teleported player to: " + position);
-        Debug.Log("Local Position: " + position);
     }
 
     public void SetFrozen(bool value)
@@ -630,9 +670,11 @@ public class PlayerController : MonoBehaviour
 
         if (value)
         {
-            // Zera a velocidade ANTES de virar kinematic (senão a Unity avisa)
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
+            if (!rb.isKinematic)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
             isDashing = false;
             rb.isKinematic = true;
         }
@@ -648,17 +690,25 @@ public class PlayerController : MonoBehaviour
     void Apply(GameSettings s)
     {
         cameraSensitivity = s.cameraSensitivity;
-        
-        // Escala o HUD inteiro (o painel inferior e seus filhos)
+
+        if (playerHUD == null)
+        {
+            Debug.LogWarning("PlayerController: PlayerHUD is not assigned or found.", this);
+            return;
+        }
+
         playerHUD.transform.localScale = new Vector3(s.hudScale, s.hudScale, s.hudScale);
-        
-        // Controla a opacidade do HUD inteiro de uma só vez (incluindo ícones e textos filhos)
+
         if (hudCanvasGroup == null)
             hudCanvasGroup = playerHUD.GetComponent<CanvasGroup>();
-            
+
         if (hudCanvasGroup != null)
-        {
-            hudCanvasGroup.alpha = s.hudOpacity / 100f; 
-        }
+            hudCanvasGroup.alpha = s.hudOpacity / 100f;
+    }
+
+    private void WarnIfMissing(UnityEngine.Object reference, string referenceName)
+    {
+        if (reference == null)
+            Debug.LogWarning($"PlayerController is missing the {referenceName} reference.", this);
     }
 }

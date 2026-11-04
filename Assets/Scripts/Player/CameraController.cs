@@ -1,99 +1,137 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Cinemachine;
 
+[DefaultExecutionOrder(100)]
 public class CameraController : MonoBehaviour
 {
     public bool lockCursor;
-
-    private PlayerController player;
-    private Transform pivot;
-
-    private float xRotation = 0f;
-    public float yRotation = 0f;
+    public float yRotation;
     public float FOV = 60f;
     public float FOVSetting = 60f;
 
-    void Start()
+    [SerializeField] private CinemachineCamera playerCM;
+    [SerializeField] private Transform trackingTarget;
+    [SerializeField] private CinemachineThirdPersonFollow thirdPersonFollow;
+    [SerializeField] private float shoulderSwapSpeed = 4f;
+
+    private float xRotation;
+    private float targetCameraSide = 1f;
+    private bool initialized;
+
+    public bool IsRightShoulder => thirdPersonFollow != null && thirdPersonFollow.CameraSide >= 0.5f;
+
+    private void Start()
     {
-        player = GetComponentInParent<PlayerController>();
-
-        // Cache the pivot and detach it when it is a child of the player.
-        pivot = transform.parent;
-        if (pivot.parent == player.transform)
+        PlayerController player = PlayerController.Instance;
+        if (player == null)
         {
-            pivot.SetParent(player.transform.parent);
+            Debug.LogWarning("CameraController is missing the PlayerController reference.", this);
+            enabled = false;
+            return;
         }
 
-        if (player != null)
+        if (trackingTarget == null)
+            trackingTarget = transform.parent;
+
+        if (playerCM == null)
         {
-            yRotation = player.transform.eulerAngles.y;
+            Debug.LogWarning("CameraController is missing the CinemachineCamera reference (Player CM).", this);
+            enabled = false;
+            return;
         }
+
+        if (trackingTarget == null)
+        {
+            Debug.LogWarning("CameraController is missing the tracking target reference.", this);
+            enabled = false;
+            return;
+        }
+
+        if (thirdPersonFollow == null)
+            thirdPersonFollow = playerCM.GetComponent<CinemachineThirdPersonFollow>();
+
+        if (thirdPersonFollow == null)
+        {
+            Debug.LogWarning(
+                "CameraController is missing the Cinemachine Third Person Follow component on Player CM.",
+                playerCM);
+            enabled = false;
+            return;
+        }
+
+        playerCM.Follow = trackingTarget;
+        trackingTarget.SetParent(null, true);
+        yRotation = player.transform.eulerAngles.y;
+        targetCameraSide = thirdPersonFollow.CameraSide >= 0.5f ? 1f : 0f;
+        initialized = true;
     }
 
-    void OnEnable()
+    private void OnEnable()
     {
         SettingsManager.OnSettingsChanged += Apply;
         Apply(SettingsManager.Current);
     }
 
-    void OnDisable() => SettingsManager.OnSettingsChanged -= Apply;
+    private void OnDisable() => SettingsManager.OnSettingsChanged -= Apply;
 
-    void Update()
+    private void Update()
     {
-        // Cursor
-        bool menuOpen = player.MenuManager.CurrentMenu != null;
+        if (!initialized)
+            return;
 
-        if (menuOpen || player.CastingState == CastState.Channeling)
+        PlayerController player = PlayerController.Instance;
+        if (player == null)
+            return;
+
+        MenuManager menuManager = player.MenuManager;
+        bool menuOpen = menuManager != null && menuManager.CurrentMenu != null;
+        bool menuPaused = menuManager != null && menuManager.IsPaused;
+        bool gamePaused = GameFlowManager.Instance != null && GameFlowManager.Instance.IsGamePaused;
+        bool channeling = player.CastingState == CastState.Channeling;
+
+        if (menuOpen || channeling || gamePaused)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-        else if (!menuOpen && player.CastingState != CastState.Channeling)
+        else
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
 
-        // Camera rotation.
-        if (player.CastingState != CastState.Channeling && !player.MenuManager.IsPaused && !menuOpen)
+        Keyboard keyboard = Keyboard.current;
+        Mouse mouse = Mouse.current;
+
+        if (keyboard != null && keyboard.qKey.wasPressedThisFrame)
+            targetCameraSide = targetCameraSide >= 0.5f ? 0f : 1f;
+
+        if (mouse != null && !menuOpen && !menuPaused && !gamePaused && !channeling)
         {
-            float mouseY = Mouse.current.delta.y.ReadValue()
-                           * player.CameraSensitivity
-                           * Time.deltaTime;
-
-            float mouseX = Mouse.current.delta.x.ReadValue()
-                           * player.CameraSensitivity
-                           * Time.deltaTime;
-
-            xRotation -= mouseY;
-            yRotation += mouseX;
-            xRotation = Mathf.Clamp(xRotation, -85f, 85f);
-
-            // Apply independent pitch and yaw rotation.
-            pivot.rotation = Quaternion.Euler(xRotation, yRotation, 0f);
+            float sensitivity = player.CameraSensitivity * Time.deltaTime;
+            xRotation = Mathf.Clamp(xRotation - mouse.delta.y.ReadValue() * sensitivity, -85f, 85f);
+            yRotation += mouse.delta.x.ReadValue() * sensitivity;
         }
 
-        // Keep the pivot at the player's position without inheriting player rotation.
-        pivot.position = player.transform.position;
+        thirdPersonFollow.CameraSide = Mathf.MoveTowards(
+            thirdPersonFollow.CameraSide,
+            targetCameraSide,
+            shoulderSwapSpeed * Time.deltaTime);
 
-        // Zoom while aiming or holding the right mouse button.
-        if ((Mouse.current.rightButton.isPressed || player.CastingState == CastState.Aiming)
-        && !menuOpen)
-        {
-            FOV = Mathf.Lerp(FOV, FOVSetting/2.5f, Time.deltaTime * 5f);
-        }
-        else
-        {
-            FOV = Mathf.Lerp(FOV, FOVSetting, Time.deltaTime * 5f);
-        }
+        bool zooming = (mouse != null && mouse.rightButton.isPressed)
+            || player.CastingState == CastState.Aiming;
+        float targetFov = zooming && !menuOpen ? FOVSetting / 2.5f : FOVSetting;
+        FOV = Mathf.Lerp(FOV, targetFov, Time.deltaTime * 5f);
+        playerCM.Lens.FieldOfView = FOV;
 
-        GetComponent<Camera>().fieldOfView = FOV;
+        trackingTarget.SetPositionAndRotation(
+            player.transform.position,
+            Quaternion.Euler(xRotation, yRotation, 0f));
     }
-    
-    // ---------------- Settings ---------------- 
 
-    void Apply(GameSettings s)
+    private void Apply(GameSettings settings)
     {
-        FOVSetting = s.fov;
+        FOVSetting = settings.fov;
     }
 }

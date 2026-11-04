@@ -115,6 +115,8 @@ public class SaveManager : MonoBehaviour
         return data != null;
     }
 
+    public SaveDataContainer PeekPendingLoad() => pendingLoad;
+
     public void SaveGame(SaveDataContainer dataToSave)
     {
         string target = string.IsNullOrEmpty(activeSaveFileName)
@@ -161,6 +163,39 @@ public class SaveManager : MonoBehaviour
         {
             Debug.LogError($"Failed to list save files: {e.Message}");
             return Array.Empty<string>();
+        }
+    }
+
+    public string GetMostRecentSaveFile()
+    {
+        string[] saveFiles = GetSaveFiles();
+        if (saveFiles.Length == 0)
+            return null;
+
+        if (!string.IsNullOrEmpty(activeSaveFileName) && Array.IndexOf(saveFiles, activeSaveFileName) >= 0)
+            return activeSaveFileName;
+
+        try
+        {
+            string mostRecentSave = saveFiles[0];
+            DateTime latestWriteTime = File.GetLastWriteTimeUtc(GetSaveFilePath(mostRecentSave));
+
+            foreach (string saveFile in saveFiles)
+            {
+                DateTime writeTime = File.GetLastWriteTimeUtc(GetSaveFilePath(saveFile));
+                if (writeTime > latestWriteTime)
+                {
+                    mostRecentSave = saveFile;
+                    latestWriteTime = writeTime;
+                }
+            }
+
+            return mostRecentSave;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Failed to find the most recent save file: {e.Message}");
+            return null;
         }
     }
 

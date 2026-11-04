@@ -4,7 +4,6 @@ using UnityEngine.InputSystem;
 public class PlayerInteraction : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private PlayerController player;
     [SerializeField] private Camera playerCamera;
 
     [Header("Interaction Detection")]
@@ -27,7 +26,6 @@ public class PlayerInteraction : MonoBehaviour
 
     void Start()
     {
-        if (player == null) player = GetComponent<PlayerController>();
         if (playerCamera == null) playerCamera = FindFirstObjectByType<Camera>();
     }
 
@@ -36,7 +34,7 @@ public class PlayerInteraction : MonoBehaviour
         Point();
 
         if (Keyboard.current[interactKey].wasPressedThisFrame
-            && player.CastingState == CastState.Idle
+            && PlayerController.Instance.CastingState == CastState.Idle
             && interactableComponent != null)
         {
             interactableComponent.Interact();
@@ -45,10 +43,12 @@ public class PlayerInteraction : MonoBehaviour
 
     void Point()
     {
+        if (PlayerController.Instance == null) return;
+
         ray = new Ray(playerCamera.transform.position, Quaternion.Euler(playerCamera.transform.eulerAngles.x,
             playerCamera.transform.eulerAngles.y, 0) * Vector3.forward);
 
-        bool canTargetInteractable = player.CastingState == CastState.Idle;
+        bool canTargetInteractable = PlayerController.Instance.CastingState == CastState.Idle;
         int targetLayers = interactableLayer.value | Highlight.ActiveHighlightLayerMask;
 
         if (canTargetInteractable
@@ -86,7 +86,7 @@ public class PlayerInteraction : MonoBehaviour
 
     void OnDrawGizmos()
     {
-        if (playerCamera == null || player == null) return;
+        if (playerCamera == null || PlayerController.Instance == null) return;
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(ray.origin + ray.direction * maxDistance, sphereRadius);
         Gizmos.DrawWireSphere(ray.origin, sphereRadius);

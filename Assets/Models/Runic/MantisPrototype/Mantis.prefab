@@ -1024,8 +1024,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 3409178924179914646}
   - {fileID: 1917071745047994777}
@@ -1073,6 +1073,7 @@ MonoBehaviour:
   skills:
   - {fileID: 11400000, guid: 26a59da33935ced4197c31d7929e2ec7, type: 2}
   - {fileID: 11400000, guid: 5ec905040bd9eab4a91a3e518b10f67f, type: 2}
+  applySpeciesStatsStart: 0
   uniqueSpritePath: 
   uniqueModelAssetPath: 
   capturable: 1
@@ -1104,7 +1105,6 @@ MonoBehaviour:
   damagePopupPrefab: {fileID: 2547908779233274687, guid: b3eee0c3179e16c47be287c8f4b92c2b, type: 3}
   width: 1
   height: 1
-  player: {fileID: 0}
   pointer: {fileID: 0}
   playerInteraction: {fileID: 0}
   runicDatabase: {fileID: 11400000, guid: 77fcf40784b31b84b9e46c9cdd3c1ad1, type: 2}

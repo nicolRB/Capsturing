@@ -19,14 +19,10 @@ public class RunicStorageManager : MonoBehaviour
     public List<string> PartyIds => partyIds;
 
     [Header("References")]
-    [SerializeField] private PlayerController player;
     [SerializeField] private RunicDatabase runicDatabase;
-
-    public PlayerController Player => player;
 
     private void Awake()
     {
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -39,29 +35,13 @@ public class RunicStorageManager : MonoBehaviour
     private void NotifyStorageChanged()
     {
         OnStorageChanged?.Invoke();
-        if (player != null)
-            player.ApplyRunicResonance(GetPartyRunics());
+        if (PlayerController.Instance != null)
+            PlayerController.Instance.ApplyRunicResonance(GetPartyRunics());
     }
 
     private void Start()
     {
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
         EnsurePartySize();
-    }
-    
-    void OnEnable()
-    {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    void OnDisable()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-    }
-
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
     }
 
     public Sprite GetRunicIcon(RunicSaveData runicData)
@@ -123,7 +103,8 @@ public class RunicStorageManager : MonoBehaviour
         return runicDatabase.GetSpeciesById(runicData.speciesId);
     }
 
-    private int MaxPartySize => player != null ? player.MaxPartySize : 3;
+    private int MaxPartySize => PlayerController.Instance != null 
+        ? PlayerController.Instance.MaxPartySize : 3;
 
     // Keep the party list aligned with the player's maximum party size.
     private void EnsurePartySize()

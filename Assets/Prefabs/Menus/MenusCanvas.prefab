@@ -4573,6 +4573,81 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!1 &1049901885852499145
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3846509321183074265}
+  - component: {fileID: 888790470571416846}
+  - component: {fileID: 8011669892113604402}
+  m_Layer: 5
+  m_Name: SpriteBackground
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &3846509321183074265
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049901885852499145}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 899905165564061364}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 190, y: 190}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &888790470571416846
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049901885852499145}
+  m_CullTransparentMesh: 1
+--- !u!114 &8011669892113604402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049901885852499145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &1074566011889122780
 GameObject:
   m_ObjectHideFlags: 0
@@ -21815,6 +21890,7 @@ MonoBehaviour:
   boxSlotSize: 1
   partySlotSize: 1.2
   miniInspectorRunicIcon: {fileID: 3949598473336719009}
+  miniInspectorRunicIconBg: {fileID: 0}
   nameField: {fileID: 3222345069672552651}
   statsFields: {fileID: 4372461887564153042}
   hpField: {fileID: 3803597578724146377}
@@ -22888,7 +22964,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 1
+  m_SortingOrder: 100
   m_TargetDisplay: 0
 --- !u!114 &5873829736326906923
 MonoBehaviour:
@@ -22947,7 +23023,6 @@ MonoBehaviour:
   runicStorageMenu: {fileID: 3954077564619365005}
   settingsMenu: {fileID: 5731857908602037598}
   runicInspectionMenu: {fileID: 5438605056709509128}
-  player: {fileID: 0}
   popupTextPrefab: {fileID: 5236116510788329961, guid: 87af14dd9ba51ff41a295165ea4b765d, type: 3}
   canvas: {fileID: 3505944914550807448}
   onGame: 1
@@ -28685,42 +28760,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 760c049dc87467e4dae8c4bf961437a8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  runicData:
-    runicInstanceId: 
-    speciesId: 
-    nickname: 
-    modelIndex: 0
-    uniqueModelPath: 
-    runtimeIcon: {fileID: 0}
-    uniqueSpritePath: 
-    runtimeModel: {fileID: 0}
-    width: 0
-    height: 0
-    level: 0
-    experience: 0
-    currentHP: 0
-    maxHP: 0
-    attack: 0
-    defense: 0
-    weight: 0
-    knockbackResistance: 0
-    speed: 0
-    walkSpeed: 0
-    sprintSpeed: 0
-    magic: 0
-    magicDefense: 0
-    recovery: 0
-    specialRecovery: 0
-    aggression: 0
-    specialAggression: 0
-    elementIds: []
-    learnedBasicSkillIds: []
-    learnedSkillIds: []
-    combatStyle: 0
   species: {fileID: 0}
   runicSprite: {fileID: 0}
   runeSprite: {fileID: 0}
   runicIcon: {fileID: 8399463548297997497}
+  runicIconBg: {fileID: 0}
   runeIcon: {fileID: 7380501833986488796}
   nameField: {fileID: 2806035619452323149}
   speciesField: {fileID: 3548105684454329682}
@@ -41782,6 +41826,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 3846509321183074265}
   - {fileID: 1954531324748227256}
   m_Father: {fileID: 5579353320380998914}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

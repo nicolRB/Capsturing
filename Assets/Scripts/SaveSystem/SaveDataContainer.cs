@@ -2,6 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [System.Serializable]
+public struct EventCountSaveData
+{
+    public string eventId;
+    public int count;
+}
+
+[System.Serializable]
 public class SaveDataContainer
 {
     [Header("Player State")]
@@ -13,6 +20,8 @@ public class SaveDataContainer
     public List<float> spellCooldownList = new List<float>();
     public List<RunicSaveData> boxStorage = new List<RunicSaveData>();
     public List<string> partyIds = new List<string>();
+    public List<EventCountSaveData> eventCounts = new List<EventCountSaveData>();
+
 
     // Initialize a new save with the default player and world state.
     public SaveDataContainer()
@@ -27,5 +36,6 @@ public class SaveDataContainer
         spellCooldownList = new List<float>();
         boxStorage = new List<RunicSaveData>();
         partyIds = new List<string>();
+        eventCounts = new List<EventCountSaveData>();
     }
 }

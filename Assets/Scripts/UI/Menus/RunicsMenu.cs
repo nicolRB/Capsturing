@@ -242,7 +242,7 @@ public class RunicsMenu : MonoBehaviour
         }
 
         // Create party slots based on the player's maximum party size.
-        int maxParty = RunicStorageManager.Instance != null ? RunicStorageManager.Instance.Player.MaxPartySize : 3;
+        int maxParty = RunicStorageManager.Instance != null ? PlayerController.Instance.MaxPartySize : 3;
         for (int i = 0; i < maxParty; i++)
         {
             GameObject newPartySlot = Instantiate(runicSlotPrefab, runicParty.transform);

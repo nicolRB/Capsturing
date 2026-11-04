@@ -83,8 +83,8 @@ public class RunicMovement : MonoBehaviour
         walkSpeed = runic.WalkSpeed;
         sprintSpeed = runic.SprintSpeed;
 
-        if (runic.Player != null)
-            lastMovingRotation = runic.Player.transform.rotation;
+        if (PlayerController.Instance != null)
+            lastMovingRotation = PlayerController.Instance.transform.rotation;
     }
 
     void Update()
@@ -114,8 +114,8 @@ public class RunicMovement : MonoBehaviour
         
         bool interactableActive = runic.PlayerInteraction != null && runic.PlayerInteraction.InteractableTarget != null;
 
-        bool isNotCastingOrChanneling = runic.Player.CastingState != CastState.Channeling 
-                                && runic.Player.CastingState != CastState.Casting;
+        bool isNotCastingOrChanneling = PlayerController.Instance.CastingState != CastState.Channeling 
+                                && PlayerController.Instance.CastingState != CastState.Casting;
 
         if (!interactableActive && Keyboard.current.fKey.wasPressedThisFrame 
             && !runic.Pointer.FollowPoint && isNotCastingOrChanneling)
@@ -196,41 +196,41 @@ public class RunicMovement : MonoBehaviour
             return;
         }
 
-        if (runic.Player.IsTryingToWalk)
+        if (PlayerController.Instance.IsTryingToWalk)
         {
-            SetMovementSpeed(Mathf.Min(walkSpeed, runic.Player.WalkSpeed));
+            SetMovementSpeed(Mathf.Min(walkSpeed, PlayerController.Instance.WalkSpeed));
         }
-        else if (runic.Player.IsTryingToSprint)
+        else if (PlayerController.Instance.IsTryingToSprint)
         {
-            SetMovementSpeed(Mathf.Min(sprintSpeed, runic.Player.SprintSpeed));
+            SetMovementSpeed(Mathf.Min(sprintSpeed, PlayerController.Instance.SprintSpeed));
         }
         else 
-            SetMovementSpeed(Mathf.Min(speed, runic.Player.JogSpeed));
+            SetMovementSpeed(Mathf.Min(speed, PlayerController.Instance.JogSpeed));
 
         if (!runic.Pointer.FollowPoint)
         {
             switch (followMode)
             {
                 case 0: // Behind
-                    targetPosition = runic.Player.transform.position - forward * followerOffset;
+                    targetPosition = PlayerController.Instance.transform.position - forward * followerOffset;
                     break;
                 case 1: // To the side
-                    targetPosition =runic.Player.transform.position + right * followSide * followerOffset;
+                    targetPosition =PlayerController.Instance.transform.position + right * followSide * followerOffset;
                     break;
                 case 2: // Ahead
-                    targetPosition =runic.Player.transform.position + (forward * leadDistance) + (right * followSide * followerOffset);
+                    targetPosition =PlayerController.Instance.transform.position + (forward * leadDistance) + (right * followSide * followerOffset);
                     break;
                 case 3: // Nearby in any direction
-                    Vector3 toRunic = transform.position - runic.Player.transform.position;
+                    Vector3 toRunic = transform.position - PlayerController.Instance.transform.position;
                     toRunic.y = 0; // remains on the horizontal plane
                     if (toRunic.sqrMagnitude < 0.01f)
                     {
-                        toRunic = -runic.Player.transform.forward; // avoids dividing by zero
+                        toRunic = -PlayerController.Instance.transform.forward; // avoids dividing by zero
                     }
-                    targetPosition = runic.Player.transform.position + toRunic.normalized * unboundFollowDistance;
+                    targetPosition = PlayerController.Instance.transform.position + toRunic.normalized * unboundFollowDistance;
                     break;
                 default:
-                    targetPosition =runic.Player.transform.position;
+                    targetPosition =PlayerController.Instance.transform.position;
                     break;
             }            
         }
@@ -240,7 +240,7 @@ public class RunicMovement : MonoBehaviour
         updateTimer = 0; // resets the frame counter
 
         float targetDistance = CalculateTargetDistance(targetPosition);
-        float playerDistance = CalculateTargetDistance(runic.Player.transform.position);
+        float playerDistance = CalculateTargetDistance(PlayerController.Instance.transform.position);
 
         if (runic.ActState == BehaviorState.Following && targetDistance > followRange)
             TrySetDestination(targetPosition);
@@ -260,15 +260,15 @@ public class RunicMovement : MonoBehaviour
 
             if (elapsed >= timeToTeleport && playerDistance > teleportDistance)
             {
-                TeleportToTarget(runic.Player.transform.position - forward * 5f);
+                TeleportToTarget(PlayerController.Instance.transform.position - forward * 5f);
             }
         } 
         else
             teleportTimerStarted = false;
         
         // updates the reference rotation only when the player is moving
-        if (runic.Player.Moving)
-            lastMovingRotation = runic.Player.transform.rotation;
+        if (PlayerController.Instance.Moving)
+            lastMovingRotation = PlayerController.Instance.transform.rotation;
     }
 
     private float CalculateTargetDistance(Vector3 targetPosition)
@@ -483,9 +483,9 @@ public class RunicMovement : MonoBehaviour
         Vector3 safePosition = transform.position;
 
         // If there is a player, rescue it near the player.
-        if (runic != null && runic.Player != null)
+        if (runic != null && PlayerController.Instance != null)
         {
-            safePosition = runic.Player.transform.position;
+            safePosition = PlayerController.Instance.transform.position;
         }
 
         // Validates the secure position in NavMesh.
@@ -912,7 +912,7 @@ public class RunicMovement : MonoBehaviour
         toRunic.y = 0; // remains on the horizontal plane
         if (toRunic.sqrMagnitude < 0.01f)
         {
-            toRunic = -runic.Player.transform.forward; // avoids dividing by zero
+            toRunic = -PlayerController.Instance.transform.forward; // avoids dividing by zero
         }
         Vector3 targetPosition = curiosityPos + toRunic.normalized * unboundFollowDistance;
         MoveToPosition(targetPosition);

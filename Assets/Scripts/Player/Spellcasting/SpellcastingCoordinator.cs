@@ -5,7 +5,6 @@ using System.Collections.Generic;
 public class SpellcastingCoordinator : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private PlayerController player;
     [SerializeField] private ChannelingGameCoordinator channelingGame;
     [SerializeField] private TargetMapPlayer targetMapPlayer;
     [SerializeField] private PointTargetScript pointTarget;
@@ -52,8 +51,6 @@ public class SpellcastingCoordinator : MonoBehaviour
 
     void Start()
     {
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
-
         if (channelingGame == null) channelingGame = FindFirstObjectByType<ChannelingGameCoordinator>();
 
         if (targetMapPlayer == null) targetMapPlayer = FindFirstObjectByType<TargetMapPlayer>();
@@ -63,20 +60,38 @@ public class SpellcastingCoordinator : MonoBehaviour
         if (spellSelectUI == null) spellSelectUI = FindFirstObjectByType<SpellSelectUI>();
 
         if (castingUI != null) castingUI.SetActive(false);
-        else Debug.LogWarning("SpellcastingCoordinator: castingUI GameObject is not assigned.");
+        else Debug.LogWarning("SpellcastingCoordinator is missing the castingUI reference.", this);
 
         if (spellList != null) UpdateSpellList(); 
-        else Debug.LogWarning("SpellcastingCoordinator: SpellList GameObject is not assigned.");
+        else Debug.LogWarning("SpellcastingCoordinator is missing the spellList reference.", this);
 
-        if (percentageCounter == null) percentageCounter = FindFirstObjectByType<ChannelingPercentageCounterScript>();
+        if (percentageCounter == null) percentageCounter 
+            = FindFirstObjectByType<ChannelingPercentageCounterScript>();
 
         if (percentageResult == null) percentageResult = FindFirstObjectByType<PercentageResultUI>();
+
+        if (HasMappedSpells())
+        {
+            WarnIfMissing(channelingGame, nameof(channelingGame));
+            WarnIfMissing(targetMapPlayer, nameof(targetMapPlayer));
+            WarnIfMissing(percentageCounter, nameof(percentageCounter));
+            WarnIfMissing(percentageResult, nameof(percentageResult));
+        }
+
+        if (HasTargetedSpells())
+            WarnIfMissing(pointTarget, nameof(pointTarget));
+
+        if (spellList != null)
+            WarnIfMissing(spellSelectUI, nameof(spellSelectUI));
     }
 
     void OnEnable()
     {
         // If the game recompiles during channeling, resets the player
-        if (player != null && (player.CastingState == CastState.Channeling || player.CastingState == CastState.Casting || player.CastingState == CastState.Aiming))
+        if (PlayerController.Instance != null && 
+            (PlayerController.Instance.CastingState == CastState.Channeling 
+            || PlayerController.Instance.CastingState == CastState.Casting 
+            || PlayerController.Instance.CastingState == CastState.Aiming))
         {
             Debug.LogWarning("SpellcastingCoordinator: Recompilação detectada durante conjuração. Resetando estado para Idle.");
             CancelCast();
@@ -92,8 +107,12 @@ public class SpellcastingCoordinator : MonoBehaviour
 
     void HandleSpellSelection()
     { 
-        if (player.CastingState != CastState.Idle || player.MenuManager.IsPaused
-        || player.MenuManager.CurrentMenu != null) return;
+        PlayerController player = PlayerController.Instance;
+        if (player == null || player.MenuManager == null || Mouse.current == null
+            || player.CastingState != CastState.Idle
+            || player.MenuManager.IsPaused
+            || player.MenuManager.CurrentMenu != null
+            || spells == null || spells.Length == 0) return;
 
         // Select spells with the mouse wheel.
         float scrollValue = -Mouse.current.scroll.ReadValue().y;
@@ -114,8 +133,14 @@ public class SpellcastingCoordinator : MonoBehaviour
 
     void HandleCastInput()
     {
-        if (Keyboard.current.eKey.wasPressedThisFrame && player.MenuManager.IsPaused == false
-        && player.MenuManager.CurrentMenu == null)
+        PlayerController player = PlayerController.Instance;
+        if (player == null || player.MenuManager == null
+            || Keyboard.current == null || Mouse.current == null)
+            return;
+
+        if (Keyboard.current.eKey.wasPressedThisFrame && !player.MenuManager.IsPaused
+        && player.MenuManager.CurrentMenu == null && spells != null && spells.Length > 0
+        && spellCooldowns != null && spellIndex >= 0 && spellIndex < spellCooldowns.Count)
         {
             if (player.CastingState == CastState.Idle)
             {
@@ -135,7 +160,7 @@ public class SpellcastingCoordinator : MonoBehaviour
                    || player.CastingState == CastState.Aiming) CancelCast();
         }
 
-        if (player.CastingState == CastState.Aiming 
+        if (player.CastingState == CastState.Aiming
         && Mouse.current.leftButton.wasPressedThisFrame)
         {
             CastSpell();
@@ -144,9 +169,10 @@ public class SpellcastingCoordinator : MonoBehaviour
 
     void BeginChannel()
     {
-        if (player == null || player.CameraCollision == null)
+        PlayerController player = PlayerController.Instance;
+        if (player == null || player.CameraController == null)
         {
-            Debug.LogError("SpellcastingCoordinator: PlayerController or CameraCollision is not assigned.", this);
+            Debug.LogError("SpellcastingCoordinator: PlayerController or CameraController is not assigned.", this);
             return;
         }
 
@@ -157,7 +183,7 @@ public class SpellcastingCoordinator : MonoBehaviour
         }
 
         Vector3 channelingPosition = channelingGame.transform.localPosition;
-        channelingPosition.x = player.CameraCollision.TargetSideOffset > 0f ? 500f : -500f;
+        channelingPosition.x = player.CameraController.IsRightShoulder ? 500f : -500f;
         channelingGame.transform.localPosition = channelingPosition;
         SpellBase spell = CurrentSpell;
         if (spell == null)
@@ -178,7 +204,7 @@ public class SpellcastingCoordinator : MonoBehaviour
             return; 
         }
         
-        player.PlayerHUD.SetActive(false);
+        PlayerController.Instance.PlayerHUD.SetActive(false);
 
         if (castingUI != null)
         {
@@ -199,7 +225,7 @@ public class SpellcastingCoordinator : MonoBehaviour
             0f, 0f, 0f,
             1f);
 
-        player.SetCastingState(CastState.Channeling);
+        PlayerController.Instance.SetCastingState(CastState.Channeling);
 
         spell.OnCastStart();
     }
@@ -211,7 +237,7 @@ public class SpellcastingCoordinator : MonoBehaviour
         if (CurrentSpell.Type != SpellBase.SpellType.PointTargeted)
             pointTarget?.ClearPoint();
 
-        player.SetCastingState(CastState.Casting);
+        PlayerController.Instance.SetCastingState(CastState.Casting);
         CurrentSpell.OnSpellResolved += HandleSpellResolved;
         CurrentSpell.OnSpellCast();
     }
@@ -222,26 +248,26 @@ public class SpellcastingCoordinator : MonoBehaviour
             HandleChannelResolved;
 
         // Ignore delayed events from a previous cast.
-        if (player.CastingState !=
+        if (PlayerController.Instance.CastingState !=
             CastState.Channeling)
             return;
 
         CurrentSpell?.OnChannelComplete(result);
 
         // The spell may cancel the cast while handling this result.
-        if (player.CastingState != CastState.Channeling)
+        if (PlayerController.Instance.CastingState != CastState.Channeling)
             return;
 
         if (currentSpellType ==
                 SpellBase.SpellType.Projectile ||
             currentSpellType ==
                 SpellBase.SpellType.Targeted)
-            player.SetCastingState(CastState.Aiming);
+            PlayerController.Instance.SetCastingState(CastState.Aiming);
         else
         {
-            player.SetCastingState(CastState.Casting);
+            PlayerController.Instance.SetCastingState(CastState.Casting);
 
-            player.PlayerHUD.SetActive(true);
+            PlayerController.Instance.PlayerHUD.SetActive(true);
         }
 
         percentageCounter?.RecalculatePercentage(result);
@@ -267,10 +293,10 @@ public class SpellcastingCoordinator : MonoBehaviour
     {
         CurrentSpell.OnSpellResolved -= HandleSpellResolved;
         spellCooldowns[spellIndex] = CurrentSpell.CooldownTime;
-        player.SetCastingState(CastState.Idle);
+        PlayerController.Instance.SetCastingState(CastState.Idle);
         if (castingUI != null) castingUI.SetActive(false);
-        if (player.PlayerHUD != null)
-            player.PlayerHUD.SetActive(true);
+        if (PlayerController.Instance.PlayerHUD != null)
+            PlayerController.Instance.PlayerHUD.SetActive(true);
     }
 
     public void CancelCast()
@@ -279,8 +305,8 @@ public class SpellcastingCoordinator : MonoBehaviour
         CurrentSpell?.Cancel();
         spellCooldowns[spellIndex] = CurrentSpell.CooldownTime;
         if (castingUI != null) castingUI.SetActive(false);
-        player.SetCastingState(CastState.Idle);
-        player.PlayerHUD.SetActive(true);
+        PlayerController.Instance.SetCastingState(CastState.Idle);
+        PlayerController.Instance.PlayerHUD.SetActive(true);
         Debug.Log("Cast cancelled.");
     }
 
@@ -335,5 +361,41 @@ public class SpellcastingCoordinator : MonoBehaviour
         {
             Debug.LogWarning("SpellcastingCoordinator: SpellList GameObject is not assigned.");
         }
+    }
+
+    private bool HasMappedSpells()
+    {
+        if (spells == null)
+            return false;
+
+        foreach (SpellBase spell in spells)
+        {
+            if (spell != null && spell.SpellMap != null)
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool HasTargetedSpells()
+    {
+        if (spells == null)
+            return false;
+
+        foreach (SpellBase spell in spells)
+        {
+            if (spell != null &&
+                (spell.Type == SpellBase.SpellType.PointTargeted
+                || spell.Type == SpellBase.SpellType.Targeted))
+                return true;
+        }
+
+        return false;
+    }
+
+    private void WarnIfMissing(UnityEngine.Object reference, string referenceName)
+    {
+        if (reference == null)
+            Debug.LogWarning($"SpellcastingCoordinator is missing the {referenceName} reference.", this);
     }
 }

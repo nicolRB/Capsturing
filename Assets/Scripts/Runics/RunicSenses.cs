@@ -118,8 +118,8 @@ public class RunicSenses : MonoBehaviour
                     wildAI.SetFightPlayer(true);
                 } else if (runic.Nature == WildNature.Territorial)
                 {
-                    float territoryDistance = wildAI.DistanceFromTerritory(runic.Player.transform);
-                    float distanceToRunic = Vector3.Distance(runic.Player.transform.position, 
+                    float territoryDistance = wildAI.DistanceFromTerritory(PlayerController.Instance.transform);
+                    float distanceToRunic = Vector3.Distance(PlayerController.Instance.transform.position, 
                         runic.transform.position);
 
                     if ((territoryDistance < wildAI.TerritoryThreatRadius
@@ -136,7 +136,7 @@ public class RunicSenses : MonoBehaviour
                     }
                     else if(runic.IsFriendly())
                     {
-                        wildAI.InvestigateTransform(runic.Player.transform);
+                        wildAI.InvestigateTransform(PlayerController.Instance.transform);
                     }
                 }
             }

@@ -32,16 +32,15 @@ public class HitboxItem : MonoBehaviour
 
         float knockback = skill.KnockBackValue;
 
-        PlayerController playerTarget = other.GetComponentInParent<PlayerController>();
-        if (playerTarget != null)
+        if (PlayerController.Instance != null)
         {
             if (ownerRunic.TameState == RunicState.Tamed
-                || playerTarget.InvencibilityTime > 0
-                || !CanHit(playerTarget)) return;
+                || PlayerController.Instance.InvencibilityTime > 0
+                || !CanHit(PlayerController.Instance)) return;
 
-            int playerDamage = playerTarget.CalculateDamage(skill, ownerRunic, storedPower);
-            playerTarget.TakeDamage(playerDamage);
-            playerTarget.ApplyKnockback(ownerRunic.transform, knockback);
+            int playerDamage = PlayerController.Instance.CalculateDamage(skill, ownerRunic, storedPower);
+            PlayerController.Instance.TakeDamage(playerDamage);
+            PlayerController.Instance.ApplyKnockback(ownerRunic.transform, knockback);
             return;
         }
 

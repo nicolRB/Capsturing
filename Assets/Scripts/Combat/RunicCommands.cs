@@ -25,7 +25,6 @@ public class RunicCommands : MonoBehaviour
     [SerializeField] private Color cooldownTint = new Color(0.25f, 0.25f, 0.25f, 1f);
 
     [Header("References")]
-    [SerializeField] private PlayerController player;
     [SerializeField] private Runic summonedRunic;
     [SerializeField] private RunicSkillsUI runicSkillsUI;
 
@@ -33,9 +32,7 @@ public class RunicCommands : MonoBehaviour
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
-    {
-        if (player == null)
-            player = FindFirstObjectByType<PlayerController>();    
+    {  
         if (runicSkillsUI == null)
             runicSkillsUI = FindFirstObjectByType<RunicSkillsUI>();    
     }
@@ -110,7 +107,8 @@ public class RunicCommands : MonoBehaviour
             }
             else
             {
-                summonedRunic.Movement.FaceTarget(summonedRunic.transform.position + player.transform.forward);
+                summonedRunic.Movement.FaceTarget(summonedRunic.transform.position + 
+                    PlayerController.Instance.transform.forward);
                 summonedRunic.Combat.ReadySkill(summonedRunic.Skills[skillNumber]);
             }
         }
@@ -151,10 +149,10 @@ public class RunicCommands : MonoBehaviour
         // Grab the mouse delta at the moment of the command.
         Vector2 mouseDelta = Mouse.current.delta.ReadValue();
 
-        // If the mouse barely moves, apply a standard (or random) dodge to the player's back.
+        // If the mouse barely moves, apply a standard (or random) dodge to the PlayerController.Instance's back.
         if (mouseDelta.sqrMagnitude < 10f)
         {
-            return -player.transform.forward;
+            return -PlayerController.Instance.transform.forward;
         }
 
         // Find out if the predominant movement was horizontal (X) or vertical (Y).
@@ -163,13 +161,13 @@ public class RunicCommands : MonoBehaviour
             // Horizontal movement
             if (mouseDelta.x > 0)
             {
-                // Right -> Right relative to the player
-                return player.transform.right;
+                // Right -> Right relative to the PlayerController.Instance
+                return PlayerController.Instance.transform.right;
             }
             else
             {
-                // Left -> Left relative to the player
-                return -player.transform.right;
+                // Left -> Left relative to the PlayerController.Instance
+                return -PlayerController.Instance.transform.right;
             }
         }
         else
@@ -177,13 +175,13 @@ public class RunicCommands : MonoBehaviour
             // Vertical Movement
             if (mouseDelta.y > 0)
             {
-                // Up -> Away from the player
-                return player.transform.forward;
+                // Up -> Away from the PlayerController.Instance
+                return PlayerController.Instance.transform.forward;
             }
             else
             {
-                // Downw -> Towards the player (close in/cover)
-                return -player.transform.forward;
+                // Downw -> Towards the PlayerController.Instance (close in/cover)
+                return -PlayerController.Instance.transform.forward;
             }
         }
     }

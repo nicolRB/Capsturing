@@ -38,7 +38,7 @@ public class FireBoltSpell : SpellBase
             return;
         }
 
-        finalPower = potency * calculatedResult * player.Magic;
+        finalPower = potency * calculatedResult * PlayerController.Instance.Magic;
     }
 
     public override void OnSpellCast()
@@ -85,7 +85,7 @@ public class FireBoltSpell : SpellBase
             {
                 fireBoltScript.Setup(finalPower, 0, projectileSpeed, ProjectileLimiter.Range, 
                 1, false, aimLayerMask, range, player:true,
-                projectileDamageType: SkillDamageType.Magical, element: element, attackStat: player.Magic);
+                projectileDamageType: SkillDamageType.Magical, element: element, attackStat: PlayerController.Instance.Magic);
             }
         }
 

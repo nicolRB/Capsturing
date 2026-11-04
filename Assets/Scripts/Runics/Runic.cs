@@ -125,7 +125,6 @@ public class Runic : MonoBehaviour
     public float Height => height;
 
     [Header("References")]
-    [SerializeField] private PlayerController player;
     [SerializeField] private PointTargetScript pointer;
     [SerializeField] private PlayerInteraction playerInteraction;
     [SerializeField] private RunicDatabase runicDatabase;
@@ -153,7 +152,7 @@ public class Runic : MonoBehaviour
 
     private bool movementPauseApplied;
 
-    public bool PlayerChanneling => player != null && player.CastingState == CastState.Channeling;
+    public bool PlayerChanneling => PlayerController.Instance != null && PlayerController.Instance.CastingState == CastState.Channeling;
     public bool Chained => chained;
     public bool IsPaused => frozen || PlayerChanneling || chained;
 
@@ -198,7 +197,6 @@ public class Runic : MonoBehaviour
     public bool IsFrozen => frozen;
     public RunicDatabase RunicDatabase => runicDatabase;
     public PointTargetScript Pointer => pointer;
-    public PlayerController Player => player;
     public PlayerInteraction PlayerInteraction => playerInteraction;
     public List<Skill> BasicSkills => basicSkills;
     public List<Skill> Skills => skills;
@@ -225,8 +223,6 @@ public class Runic : MonoBehaviour
 
     void Start()
     {
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
-
         if (pointer == null) pointer = FindFirstObjectByType<PointTargetScript>();
 
         if (runicDatabase == null) runicDatabase = FindFirstObjectByType<RunicDatabase>();
@@ -269,7 +265,7 @@ public class Runic : MonoBehaviour
 
         if (tameState == RunicState.Tamed)
         {
-            if (player.CommandedTarget != null)
+            if (PlayerController.Instance.CommandedTarget != null)
                 actState = BehaviorState.CommandedAttack;
             else if (pointer.FollowPoint)
                 actState = BehaviorState.CommandedMove;
@@ -697,13 +693,13 @@ public class Runic : MonoBehaviour
     {
         Debug.Log(gameObject + " has died");
 
-        if (player.CommandedTarget == this)
-            player.SetCommandedTarget(null);
+        if (PlayerController.Instance.CommandedTarget == this)
+            PlayerController.Instance.SetCommandedTarget(null);
 
-        if (player != null && player.RunicUI != null && tameState == RunicState.Tamed)
+        if (PlayerController.Instance != null && PlayerController.Instance.RunicUI != null && tameState == RunicState.Tamed)
         {
-            player.RunicUI.SetRunic(null);
-            player.RunicUI.gameObject.SetActive(false);
+            PlayerController.Instance.RunicUI.SetRunic(null);
+            PlayerController.Instance.RunicUI.gameObject.SetActive(false);
         }
 
         // handle death logic (e.g., play animation, drop loot, etc.)

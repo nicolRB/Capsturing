@@ -3,7 +3,6 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 
-
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -22,66 +21,51 @@ public class MenuManager : MonoBehaviour
     public GameObject CurrentMenu => currentMenu;
 
     [Header("Other References")]
-    [SerializeField] private PlayerController player;
-    [SerializeField] private GameObject popupTextPrefab; // "Game Saved" popup for example
+    [SerializeField] private GameObject popupTextPrefab; 
     [SerializeField] private Canvas canvas;
-
-    public PlayerController Player => player;
 
     [Header("Menu State")]
     [Tooltip("Enables pause and gameplay menus while the player is in the game.")]
     [SerializeField] private bool onGame = true;
-    private bool isPaused = false;
 
-    public bool IsPaused => isPaused;
+    // Propriedade para checar se o jogo está pausado via GameFlowManager (exemplo de acesso)
+    public bool IsPaused => GameFlowManager.Instance != null && GameFlowManager.Instance.IsGamePaused;
 
     void Start()
     {
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
-
         if (canvas == null) canvas = gameObject.GetComponent<Canvas>();
-
         if (pauseMenu == null) pauseMenu = GameObject.Find("PauseMenu");
 
         Resume();
 
         if (saveLoadMenu != null) saveLoadMenu.SetActive(false);
-
         if (runicStorageMenu != null) runicStorageMenu.SetActive(false);
-
         if (runicInspectionMenu != null) runicInspectionMenu.SetActive(false);
-
         if (settingsMenu != null) settingsMenu.SetActive(false);
 
         if (SaveManager.Instance != null && SaveManager.Instance.TryConsumePendingLoad(out SaveDataContainer pending)
         && RunicStorageManager.Instance != null)
         {
-            player.LoadPlayerData(pending);
+            PlayerController.Instance.LoadPlayerData(pending);
             RunicStorageManager.Instance.LoadPartyData(pending);
+
+            if (EventDirector.Instance != null)
+                EventDirector.Instance.LoadSaveData(pending.eventCounts);
         }
-    }
-    
-    void OnEnable()
-    {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    void OnDisable()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-    }
-
-    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
     }
 
     void Update()
     {
-        if (Keyboard.current.escapeKey.wasReleasedThisFrame && onGame) Escape();
-        if (Keyboard.current.tabKey.wasPressedThisFrame && onGame && !isPaused 
-        && currentMenu != runicStorageMenu) Open(runicStorageMenu);
-        else if (Keyboard.current.tabKey.wasPressedThisFrame && currentMenu == runicStorageMenu) Escape();
+        // Se o jogo estiver bloqueado por outro sistema (ex: cutscene de câmera ou tutorial rodando), o menu não deve abrir pelo ESC
+        bool canToggleMenu = GameFlowManager.Instance == null || GameFlowManager.Instance.CanOpenMenu;
+
+        if (Keyboard.current.escapeKey.wasReleasedThisFrame && onGame && canToggleMenu) Escape();
+        
+        if (Keyboard.current.tabKey.wasPressedThisFrame && onGame && !IsPaused && canToggleMenu
+        && currentMenu != runicStorageMenu) 
+            Open(runicStorageMenu);
+        else if (Keyboard.current.tabKey.wasPressedThisFrame && currentMenu == runicStorageMenu) 
+            Escape();
     }
 
     public void Open(GameObject menu)
@@ -94,16 +78,22 @@ public class MenuManager : MonoBehaviour
         currentMenu = menu;
         currentMenu.SetActive(true);
 
-        if (player != null && player.PlayerHUD != null)
+        if (PlayerController.Instance != null && PlayerController.Instance.PlayerHUD != null)
         {
-            player.PlayerHUD.SetActive(false);
+            PlayerController.Instance.PlayerHUD.SetActive(false);
         }
     }
 
     public void Escape()
     {
-        if (!isPaused && currentMenu == null) Pause(); 
-        else if (currentMenu == pauseMenu) Resume();
+        if (!IsPaused && currentMenu == null) 
+        {
+            Pause(); 
+        }
+        else if (currentMenu == pauseMenu) 
+        {
+            Resume();
+        }
         else if (previousMenus.Count > 0)
         {
             currentMenu.SetActive(false);
@@ -117,9 +107,9 @@ public class MenuManager : MonoBehaviour
             currentMenu.SetActive(false);
             currentMenu = null;
 
-            if (!isPaused && player != null && player.PlayerHUD != null)
+            if (!IsPaused && PlayerController.Instance != null && PlayerController.Instance.PlayerHUD != null)
             {
-                player.PlayerHUD.SetActive(true);
+                PlayerController.Instance.PlayerHUD.SetActive(true);
             }
         }
     }
@@ -136,30 +126,35 @@ public class MenuManager : MonoBehaviour
 
     public void Pause()
     {
-        isPaused = true;
+        // Notifica o gerenciador global que o jogo foi pausado por menu
+        if (GameFlowManager.Instance != null)
+        {
+            GameFlowManager.Instance.SetState(GameStateType.PausedByMenu);
+        }
 
         currentMenu = pauseMenu;
 
-        if (player != null && player.PlayerHUD != null)
-            player.PlayerHUD.SetActive(false);
+        if (PlayerController.Instance != null && PlayerController.Instance.PlayerHUD != null)
+            PlayerController.Instance.PlayerHUD.SetActive(false);
 
-        pauseMenu.SetActive(true);
-
-        Time.timeScale = 0f;
+        if (pauseMenu != null)
+            pauseMenu.SetActive(true);
     }
 
     public void Resume()
     {
-        isPaused = false;
+        // Notifica o gerenciador global que o jogo voltou ao estado normal de gameplay
+        if (GameFlowManager.Instance != null)
+        {
+            GameFlowManager.Instance.SetState(GameStateType.Playing);
+        }
 
         currentMenu = null;
 
         if (pauseMenu != null) pauseMenu.SetActive(false);
 
-        if (player != null && player.PlayerHUD != null && player.CastingState != CastState.Channeling)
-            player.PlayerHUD.SetActive(true);
-
-        Time.timeScale = 1f;
+        if (PlayerController.Instance != null && PlayerController.Instance.PlayerHUD != null && PlayerController.Instance.CastingState != CastState.Channeling)
+            PlayerController.Instance.PlayerHUD.SetActive(true);
         
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
@@ -173,23 +168,25 @@ public class MenuManager : MonoBehaviour
             currentMenu = null;
         }
         previousMenus.Clear();
-        Resume(); // Ensure the game is unpaused when closing all menus
+        Resume(); 
     }
 
     public void QuitGame()
     {
         #if UNITY_EDITOR
-            EditorApplication.isPlaying = false; // stops Play mode
+            EditorApplication.isPlaying = false;
         #else
-            Application.Quit(); // closes the game build
+            Application.Quit();
         #endif
     }
 
     public SaveDataContainer GetCurrentGameData()
     {
         SaveDataContainer data = new SaveDataContainer();
-        player.PopulateSaveData(data);
+        PlayerController.Instance.PopulateSaveData(data);
         RunicStorageManager.Instance.PopulateSaveData(data);
+        if (EventDirector.Instance != null)
+            data.eventCounts = EventDirector.Instance.GetSaveData();
         data.sceneIndex = SceneManager.GetActiveScene().buildIndex;
         return data;
     }
@@ -202,6 +199,8 @@ public class MenuManager : MonoBehaviour
 
     public void MainMenu()
     {
+        if (EventDirector.Instance != null)
+            EventDirector.Instance.LoadSaveData(null); // limpa as contagens da sessão
         SceneChanger.Instance.LoadSceneByIndex(0);
     }
 
