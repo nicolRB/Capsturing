@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 3992032725496595014}
   - component: {fileID: 8896228706989478752}
   - component: {fileID: 8339790781778864132}
-  m_Layer: 12
+  m_Layer: 13
   m_Name: Volume_Out
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4859,7 +4859,7 @@ GameObject:
   - component: {fileID: 2534889312281796728}
   - component: {fileID: 6067601620701624940}
   - component: {fileID: 5414362399919474806}
-  m_Layer: 12
+  m_Layer: 13
   m_Name: FireBolt
   m_TagString: Projectile
   m_Icon: {fileID: 0}
@@ -9824,7 +9824,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCore::ProjectileScript
   power: 0
   knockback: 0
-  range: 0
+  range: 30
   playerProjectile: 0
   limiter: 0
   lifeTime: 3
@@ -9836,6 +9836,8 @@ MonoBehaviour:
   hitbox: {fileID: 2867206858670442667}
   element: {fileID: 0}
   damageType: 0
+  maxPierce: 0
+  impactSFX: {fileID: 8300000, guid: b1f8f15c48338d34fb90a36580b1455e, type: 3}
 --- !u!54 &5414362399919474806
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -9874,7 +9876,7 @@ GameObject:
   - component: {fileID: 8406316061314313458}
   - component: {fileID: 1377707683006418941}
   - component: {fileID: 2605201852110461506}
-  m_Layer: 12
+  m_Layer: 13
   m_Name: Trail_Out
   m_TagString: Untagged
   m_Icon: {fileID: 0}

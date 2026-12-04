@@ -13,7 +13,10 @@ public class EventData : ScriptableObject
     [Tooltip("Game state while the event plays. PausedByTutorial freezes time. (Time.timeScale = 0).")]
     [SerializeField] private GameStateType stateDuringEvent = GameStateType.PausedByTutorial;
 
+    [SerializeField] private bool skippable = true;
+
     public string EventId => string.IsNullOrEmpty(eventId) ? name : eventId;
     public int MaxTriggers => maxTriggers;
     public GameStateType StateDuringEvent => stateDuringEvent;
+    public bool Skippable => skippable;
 }

@@ -1007,6 +1007,8 @@ GameObject:
   - component: {fileID: 6925409831660307763}
   - component: {fileID: 4316776851145596965}
   - component: {fileID: 5237703432708083483}
+  - component: {fileID: 6432652994452112502}
+  - component: {fileID: 3854296001696543614}
   m_Layer: 8
   m_Name: Mantis
   m_TagString: Wild
@@ -1050,21 +1052,21 @@ MonoBehaviour:
   runicModel: {fileID: 8550047943877505127}
   modelIndex: 0
   runicInstanceId: teste
-  nickname: Pedro
+  nickname: 
   level: 1
   experience: 0
-  currentHP: 60
   maxHP: 60
+  currentHP: 60
   attack: 18
   defense: 5
+  magic: 11
+  magicDefense: 18
   weight: 4
   knockbackResistance: 0
   knockbackUpwardBias: 0.75
   speed: 8
   walkSpeed: 3
   sprintSpeed: 12
-  magic: 11
-  magicDefense: 18
   elements:
   - {fileID: 11400000, guid: c3261d3ee938608419bebe0a9d18c819, type: 2}
   basicSkills:
@@ -1103,6 +1105,13 @@ MonoBehaviour:
   maxChainNumber: 8
   chainSpawnInterval: 0
   damagePopupPrefab: {fileID: 2547908779233274687, guid: b3eee0c3179e16c47be287c8f4b92c2b, type: 3}
+  damageSFX: {fileID: 8300000, guid: 79b641b631c189645abd7370e1fe1a3a, type: 3}
+  deathSFX: {fileID: 0}
+  attackSFX: {fileID: 8300000, guid: cfa39c3061555a642a57bd4e8c22fded, type: 3}
+  captureSFX: {fileID: 8300000, guid: ce03cc4b6acb0c24b8ef068687f73f17, type: 3}
+  chainSFX: {fileID: 8300000, guid: cf681efc36f5c2340ac2f9eb0a8e5ad1, type: 3}
+  unchainSFX: {fileID: 8300000, guid: 068e12298860010438afce2660494dd1, type: 3}
+  sfxVolume: 0.8
   width: 1
   height: 1
   pointer: {fileID: 0}
@@ -1119,6 +1128,11 @@ MonoBehaviour:
   allies: []
   engagedEnemies: []
   threats: []
+  onDeathEvents: []
+  onCaptureEvents: []
+  onCaptureDeathEvents: []
+  onDamageEvents: []
+  onDetectionEvents: []
 --- !u!114 &5111679019701584458
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1356,6 +1370,130 @@ CapsuleCollider:
   m_Height: 1.62
   m_Direction: 2
   m_Center: {x: -0.025085866, y: 0.49, z: 0}
+--- !u!54 &6432652994452112502
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8550047943877505127}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!82 &3854296001696543614
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8550047943877505127}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1001 &5398920846752717751
 PrefabInstance:
   m_ObjectHideFlags: 0

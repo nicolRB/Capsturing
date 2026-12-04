@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine.Events;
 
 public enum RunicState { Wild, Tamed, Dead }
 
@@ -36,6 +37,15 @@ public enum CombatStyle { Skittish, Ranger, FaceOn, Brutish, Regal }
 public enum CommandedMoveMode { Stand, Scout, Patrol }
 public enum CombatMode { Passive, Escort, Aggressive }
 
+public enum RunicEventType
+{
+    OnDeath,
+    OnCapture,
+    OnCaptureDeath,
+    OnDamage,
+    OnDetection
+}
+
 public class Runic : MonoBehaviour
 {
     [Header("Tame State")]
@@ -54,18 +64,18 @@ public class Runic : MonoBehaviour
     [SerializeField] private string nickname;
     [SerializeField] private int level = 1;
     [SerializeField] private int experience;
-    [SerializeField] private int currentHP = 10;
     [SerializeField] private int maxHP = 10;
-    [SerializeField] private float attack = 1;
-    [SerializeField] private float defense = 1;
+    [SerializeField] private int currentHP = 10;
+    [SerializeField] private int attack = 1;
+    [SerializeField] private int defense = 1;
+    [SerializeField] private int magic = 1;
+    [SerializeField] private int magicDefense = 1;
     [SerializeField] private float weight = 1;
     [SerializeField] private float knockbackResistance;
     [SerializeField, Range(0f, 1f)] private float knockbackUpwardBias = 0.75f;
     [SerializeField] private float speed = 4;
     [SerializeField] private float walkSpeed = 2;
     [SerializeField] private float sprintSpeed = 6;
-    [SerializeField] private float magic = 1;
-    [SerializeField] private float magicDefense = 1;
     [SerializeField] private List<Element> elements;
     [SerializeField] private List<Skill> basicSkills;
     [SerializeField] private List<Skill> skills;
@@ -83,9 +93,9 @@ public class Runic : MonoBehaviour
     [SerializeField] private float targetPerfectWeight = 2;
     [SerializeField] private float targetGoodWeight = 1;
     [SerializeField] private float targetMissWeight = 0;
-    [Tooltip("External additive capture-chance modifier for difficulty, items, or situational effects.")]
+    [Tooltip("External additive capture-chance modifier for difficulty, items, or situational effects. Adds to the base capture chance.")]
     [SerializeField] private float CCModifier = 0;
-    [Tooltip("External multiplicative capture-chance modifier for difficulty, items, or situational effects.")]
+    [Tooltip("External multiplicative capture-chance modifier for difficulty, items, or situational effects. Adds to a multiplier of 1")]
     [SerializeField] private float CCMultiplier = 0;
 
     [Header("Capture Bonuses")]
@@ -117,6 +127,22 @@ public class Runic : MonoBehaviour
     [Header("Other VFX")]
     [SerializeField] private GameObject damagePopupPrefab;
 
+    [Header("SFX")]
+    [SerializeField] private AudioClip damageSFX;
+    [SerializeField] private AudioClip deathSFX;
+    [SerializeField] private AudioClip attackSFX;
+    [SerializeField] private AudioClip captureSFX;
+    [SerializeField] private AudioClip chainSFX;
+    [SerializeField] private AudioClip unchainSFX;
+    [SerializeField] private float sfxVolume = 0.8f;
+
+    public AudioClip AttackSFX => attackSFX;
+    public AudioClip DamageSFX => damageSFX;
+    public AudioClip DeathSFX => deathSFX;
+    public AudioClip CaptureSFX => captureSFX;
+    public AudioClip ChainSFX => chainSFX;
+    public AudioClip UnchainSFX => unchainSFX;
+
     [Header("Sizes")]
     [SerializeField] private float width = 1f;
     [SerializeField] private float height = 1f;
@@ -133,6 +159,7 @@ public class Runic : MonoBehaviour
     private RunicMovement movement;
     private RunicWildAI runicWildAI;
     private Rigidbody rb;
+    private AudioSource audioSource;
     
     [Header("Combat Behavior")]
     [SerializeField] private CombatStyle combatStyle;
@@ -147,6 +174,13 @@ public class Runic : MonoBehaviour
     [SerializeField] private List<Runic> allies = new List<Runic>();
     [SerializeField] private List<Runic> engagedEnemies = new List<Runic>();
     [SerializeField] private List<Runic> threats = new List<Runic>();
+
+    [Header("Events")]
+    [SerializeField] private List<UnityEvent> onDeathEvents = new List<UnityEvent>();
+    [SerializeField] private List<UnityEvent> onCaptureEvents = new List<UnityEvent>();
+    [SerializeField] private List<UnityEvent> onCaptureDeathEvents = new List<UnityEvent>();
+    [SerializeField] private List<UnityEvent> onDamageEvents = new List<UnityEvent>();
+    [SerializeField] private List<UnityEvent> onDetectionEvents = new List<UnityEvent>();
 
     private bool chained;
 
@@ -166,17 +200,17 @@ public class Runic : MonoBehaviour
     public Sprite RunicIcon => runicIcon;
     public GameObject RunicModel => runicModel;
     public HPBar HealthBar => hpBar;
-    public float CurrentHP => currentHP;
-    public float MaxHP => maxHP;
-    public float Attack => attack;
-    public float Defense => defense;
+    public int CurrentHP => currentHP;
+    public int MaxHP => maxHP;
+    public int Attack => attack;
+    public int Defense => defense;
+    public int Magic => magic;
+    public int MagicDefense => magicDefense;
     public float Weight => weight;
     public float KnockbackResistance => knockbackResistance;
     public float Speed => speed;
     public float WalkSpeed => walkSpeed;
     public float SprintSpeed => sprintSpeed;
-    public float Magic => magic;
-    public float MagicDefense => magicDefense;
     public float Recovery => recovery;
     public float SpecialRecovery => specialRecovery;
     public float Aggression => aggression;
@@ -208,6 +242,8 @@ public class Runic : MonoBehaviour
     public RunicMovement Movement => movement;
     public Rigidbody Rb => rb;
     public List<Element> Elements => elements;
+    public AudioSource AudioSource => audioSource;
+    public float SFXVolume => sfxVolume;
 
     public void PruneDestroyedRelations()
     {
@@ -221,17 +257,8 @@ public class Runic : MonoBehaviour
         runicDatabase = database;
     }
 
-    void Start()
+    void Awake()
     {
-        if (pointer == null) pointer = FindFirstObjectByType<PointTargetScript>();
-
-        if (runicDatabase == null) runicDatabase = FindFirstObjectByType<RunicDatabase>();
-
-        if (hpBar == null) hpBar = GetComponentInChildren<HPBar>();
-
-        if (applySpeciesStatsStart && species != null)
-            ApplySpeciesStats();
- 
         rb = GetComponent<Rigidbody>();
 
         combat = GetComponent<RunicCombat>();
@@ -240,8 +267,22 @@ public class Runic : MonoBehaviour
         
         runicWildAI = GetComponent<RunicWildAI>();
 
-        combat.SetCombatStyle(combatStyle);
+        audioSource = GetComponent<AudioSource>();
 
+        if (pointer == null) pointer = FindFirstObjectByType<PointTargetScript>();
+
+        if (runicDatabase == null) runicDatabase = FindFirstObjectByType<RunicDatabase>();
+
+        if (hpBar == null) hpBar = GetComponentInChildren<HPBar>();
+
+        if (applySpeciesStatsStart && species != null)
+            ApplySpeciesStats();
+
+        combat.SetCombatStyle(combatStyle);
+    }
+
+    void Start()
+    {
         if (tameState == RunicState.Tamed)
         {
             capturable = false;
@@ -419,7 +460,9 @@ public class Runic : MonoBehaviour
             defense = species.BaseDefense;
 
             weight = species.BaseWeight;
-            rb.mass = weight;
+
+            if (rb != null)
+                rb.mass = weight;
 
             knockbackResistance = species.BaseKnockbackResistance;
             speed = species.BaseSpeed;
@@ -431,8 +474,12 @@ public class Runic : MonoBehaviour
             specialRecovery = species.SpecialRecovery;
             aggression = species.Aggression;
             specialAggression = species.Specialaggression;
-            basicSkills = species.BasicSkills;
-            skills = species.Skills;
+            basicSkills = species.BasicSkills != null
+                ? new List<Skill>(species.BasicSkills)
+                : null;
+            skills = species.Skills != null
+                ? new List<Skill>(species.Skills)
+                : null;
             elements = species.Elements;
 
             combatStyle = species.DefaultCombatStyle;
@@ -442,8 +489,17 @@ public class Runic : MonoBehaviour
         }
     }
 
+    public void ApplySpeciesStats(RunicSpecies species)
+    {
+        this.species = species;
+        ApplySpeciesStats();
+    }
+
     public void Capture()
     {
+        if (captureSFX != null)
+            AudioSource.PlayClipAtPoint(captureSFX, transform.position, SettingsManager.ScaleSfxVolume(sfxVolume));
+
         if (tameState != RunicState.Wild) return;
 
         RunicSaveData capturedData = ExportToSaveData();
@@ -453,11 +509,17 @@ public class Runic : MonoBehaviour
         else
             Debug.LogError("Runic.Capture: RunicStorageManager não encontrado na cena.", this);
 
+        OnCapture();
+        OnCaptureDeath();
+
         Destroy(gameObject);
     }
 
     public void Chain()
     {
+        if (chainSFX != null && audioSource != null)
+            audioSource.PlayOneShot(chainSFX, SettingsManager.ScaleSfxVolume(sfxVolume));
+
         chained = true;
         RefreshMovementPause();
         int instances = Random.Range(minChainNumber, maxChainNumber+1);
@@ -478,6 +540,9 @@ public class Runic : MonoBehaviour
 
     public void Unchain()
     {
+        if (unchainSFX != null && audioSource != null)
+            audioSource.PlayOneShot(unchainSFX, SettingsManager.ScaleSfxVolume(sfxVolume));
+
         chained = false;
         RefreshMovementPause();
 
@@ -503,6 +568,69 @@ public class Runic : MonoBehaviour
         }
     }
 
+    public void SetCapturable(bool capture)
+    {
+        capturable = capture;
+    }
+
+    public void SetCaptureSettings(
+        TargetMapAsset map,
+        float perfectWeight,
+        float goodWeight,
+        float missWeight)
+    {
+        captureMap = map;
+        targetPerfectWeight = perfectWeight;
+        targetGoodWeight = goodWeight;
+        targetMissWeight = missWeight;
+    }
+
+    public void SetCaptureChanceAndResultModifiers(
+        float captureChanceModifier,
+        float captureChanceMultiplier,
+        float perfectBonus,
+        float perfectMultiplier,
+        float goodBonus,
+        float goodMultiplier,
+        float missBonus,
+        float missMultiplier)
+    {
+        CCModifier = captureChanceModifier;
+        CCMultiplier = captureChanceMultiplier;
+        this.perfectBonus = perfectBonus;
+        this.perfectMultiplier = perfectMultiplier;
+        this.goodBonus = goodBonus;
+        this.goodMultiplier = goodMultiplier;
+        this.missBonus = missBonus;
+        this.missMultiplier = missMultiplier;
+    }
+
+    public void AddCaptureModifiers(
+        float perfectWeight,
+        float goodWeight,
+        float missWeight,
+        float captureChanceModifier,
+        float captureChanceMultiplier,
+        float perfectBonus,
+        float perfectMultiplier,
+        float goodBonus,
+        float goodMultiplier,
+        float missBonus,
+        float missMultiplier)
+    {
+        targetPerfectWeight += perfectWeight;
+        targetGoodWeight += goodWeight;
+        targetMissWeight += missWeight;
+        CCModifier += captureChanceModifier;
+        CCMultiplier += captureChanceMultiplier;
+        this.perfectBonus += perfectBonus;
+        this.perfectMultiplier += perfectMultiplier;
+        this.goodBonus += goodBonus;
+        this.goodMultiplier += goodMultiplier;
+        this.missBonus += missBonus;
+        this.missMultiplier += missMultiplier;
+    }
+
     public void Dodge()
     {
         invencibilityTime = iframes;
@@ -516,11 +644,16 @@ public class Runic : MonoBehaviour
         currentHP -= damage;
         Debug.Log(gameObject + " has taken " + damage + " damage.");
 
+        if (damageSFX != null)
+            AudioSource.PlayClipAtPoint(damageSFX, transform.position, SettingsManager.ScaleSfxVolume(sfxVolume));
+
+        OnDamage();
+
         // damage popup
         GameObject popup = Instantiate(damagePopupPrefab, 
             transform.position + Vector3.up * 2f, Quaternion.identity);
         Color popupColor = damageColor.a > 0f ? damageColor : Color.white;
-        popup.GetComponent<DamagePopup>().Setup(damage, popupColor, damageScale);
+        popup.GetComponent<DamagePopup>().Setup(damage.ToString(), popupColor, damageScale);
 
         if (tameState == RunicState.Tamed && RunicStorageManager.Instance != null)
             RunicStorageManager.Instance.UpdateRunicInBox(this);
@@ -529,7 +662,7 @@ public class Runic : MonoBehaviour
         {
             if (currentHP < 0)
                 currentHP = 0;
-
+            
             Die();
             return;
         }
@@ -574,6 +707,33 @@ public class Runic : MonoBehaviour
         }
     }
 
+    public void Heal(int amount)
+    {
+        if (currentHP <= 0)
+            return;
+
+        currentHP += amount;
+        if (currentHP > maxHP)
+            currentHP = maxHP;
+
+        GameObject popup = Instantiate(damagePopupPrefab, 
+            transform.position + Vector3.up * 2f, Quaternion.identity);
+        string popupText = currentHP == maxHP ? "MAX" : amount.ToString();
+        popup.GetComponent<DamagePopup>().Setup(popupText, Color.green, 1f);
+
+        Debug.Log(gameObject + " has been healed by " + amount + " points.");
+    }
+
+    public void RestoreHP()
+    {
+        currentHP = maxHP;
+        Debug.Log(gameObject + " has been fully healed.");
+
+        GameObject popup = Instantiate(damagePopupPrefab, 
+            transform.position + Vector3.up * 2f, Quaternion.identity);
+        popup.GetComponent<DamagePopup>().Setup("MAX", Color.green, 1f);
+    }
+
     public int CalculateDamage(Skill skill, Runic attacker, float totalPower)
     {
         return CalculateDamage(totalPower, DamageProfile.FromSkill(skill, attacker));
@@ -615,6 +775,11 @@ public class Runic : MonoBehaviour
         return nature == WildNature.Friendly 
             || nature == WildNature.FearfulFriendly 
             || nature == WildNature.FearfulFriendlyProtective;
+    }
+
+    public bool IsTamed()
+    {
+        return tameState == RunicState.Tamed;
     }
 
     bool CheckAttackerRelation(Runic attacker)
@@ -702,6 +867,12 @@ public class Runic : MonoBehaviour
             PlayerController.Instance.RunicUI.gameObject.SetActive(false);
         }
 
+        OnDeath();
+        OnCaptureDeath();
+
+        if (deathSFX != null)
+            AudioSource.PlayClipAtPoint(deathSFX, transform.position, SettingsManager.ScaleSfxVolume(sfxVolume));
+
         // handle death logic (e.g., play animation, drop loot, etc.)
         Destroy(gameObject);
     }
@@ -715,5 +886,84 @@ public class Runic : MonoBehaviour
     public void ResetSkillCooldowns()
     {
         combat.ResetSkillCooldowns();
+    }
+
+    void OnDeath()
+    {
+        foreach (UnityEvent callback in onDeathEvents)
+        {
+            callback.Invoke();
+        }
+    }
+
+    void OnCapture()
+    {
+        foreach (UnityEvent callback in onCaptureEvents)
+        {
+            callback.Invoke();
+        }
+    }
+
+    void OnCaptureDeath()
+    {
+        foreach (UnityEvent callback in onCaptureDeathEvents)
+        {
+            callback.Invoke();
+        }
+    }
+
+    void OnDamage()
+    {
+        foreach (UnityEvent callback in onDamageEvents)
+        {
+            callback.Invoke();
+        }
+    }
+
+    public void OnDetection()
+    {
+        foreach (UnityEvent callback in onDetectionEvents)
+        {
+            callback.Invoke();
+        }
+    }
+
+    public void AddEvent(RunicEventType eventType, UnityEvent callback)
+    {
+        if (callback != null)
+        {
+            switch (eventType)
+            {
+                case RunicEventType.OnDeath:
+                    onDeathEvents.Add(callback);
+                    break;
+
+                case RunicEventType.OnCapture:
+                    onCaptureEvents.Add(callback);
+                    break;
+                
+                case RunicEventType.OnCaptureDeath:
+                    onCaptureDeathEvents.Add(callback);
+                    break;
+
+                case RunicEventType.OnDamage:
+                    onDamageEvents.Add(callback);
+                    break;
+
+                case RunicEventType.OnDetection:
+                    onDetectionEvents.Add(callback);
+                    break;
+            }
+        }
+    }
+
+    public void SetVolume(float volume)
+    {
+        sfxVolume = Mathf.Clamp01(volume);
+    }
+
+    public void SetNickname(string newNickname)
+    {
+        nickname = newNickname;
     }
 }

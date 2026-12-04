@@ -13,7 +13,7 @@ public class SaveManager : MonoBehaviour
     private SaveDataContainer pendingLoad;
 
     private const string ActiveSaveKey = "ActiveSaveFile";
-    private string activeSaveFileName = "";   // vazio = nenhum
+    private string activeSaveFileName = "";
     public string ActiveSaveFileName => activeSaveFileName;
 
     private const string LegacySaveFileName = "creature_save.json";
@@ -102,9 +102,9 @@ public class SaveManager : MonoBehaviour
         pendingLoad = data;
 
         if (SceneChanger.Instance != null)
-            SceneChanger.Instance.LoadSceneByIndex(target);
+            SceneChanger.Instance.LoadSceneFromSave(target);
         else
-            SceneManager.LoadScene(target);
+            Debug.LogError("SaveManager: Scene Changer missing.");
     }
 
     // Chamado pela cena de jogo depois que ela carrega.
@@ -116,6 +116,12 @@ public class SaveManager : MonoBehaviour
     }
 
     public SaveDataContainer PeekPendingLoad() => pendingLoad;
+
+    public void BeginNewGame()
+    {
+        pendingLoad = null;
+        SetActiveSave("");
+    }
 
     public void SaveGame(SaveDataContainer dataToSave)
     {

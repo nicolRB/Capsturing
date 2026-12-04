@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class EventDirector : MonoBehaviour
 {
@@ -8,6 +9,8 @@ public class EventDirector : MonoBehaviour
 
     [Tooltip("Priority is given to the step camera. It needs to be greater than the gameplay camera.")]
     [SerializeField] private int eventCameraPriority = 100;
+
+    [SerializeField] private GameObject skipButton;
 
     // How many times has each event been triggered (key = EventData.EventId).
     private readonly Dictionary<string, int> triggerCounts = new Dictionary<string, int>();
@@ -50,6 +53,9 @@ public class EventDirector : MonoBehaviour
     private IEnumerator PlayRoutine(EventData data, EventStep[] steps)
     {
         isPlaying = true;
+        SkipCutscene skip = null;
+        if (data.Skippable)
+            skip = Instantiate(skipButton).GetComponent<SkipCutscene>();
 
         foreach (EventStep step in steps)
         {
@@ -72,16 +78,30 @@ public class EventDirector : MonoBehaviour
                 panel = uiInstance.GetComponent<EventStepPanel>();
             }
 
+            // HUD
+            if (step.hideHud && step.smoothHudHide && PlayerController.Instance != null)
+                yield return PlayerController.Instance.HUD.SmoothHideHud(true);
+            else if (step.hideHud && PlayerController.Instance != null)
+                PlayerController.Instance.HUD.InstantHideHud(true);
+
+            foreach (UnityEvent unityEvent in step.events)
+            {
+                unityEvent.Invoke();
+            }
+
             // Awaits confirmation only if there is a panel to confirm.
             bool waitForConfirm = step.waitForConfirm && panel != null;
 
-            // Steps that wait for the player use the tutorial state (cursor free, time stopped).
-            // The others use the event's own state (e.g. PausedByCinematic).
-            ApplyState(waitForConfirm ? GameStateType.PausedByTutorial : data.StateDuringEvent);
+            // Confirmation steps use the tutorial state unless configured to use the event's state.
+            GameStateType stepState = waitForConfirm && !step.useEventStateWhileWaitingForConfirm
+                ? GameStateType.PausedByTutorial
+                : data.StateDuringEvent;
+            ApplyState(stepState);
 
             // unscaledDeltaTime: works even when Time.timeScale = 0.
             float elapsed = 0f;
-            while (waitForConfirm ? !panel.Confirmed : elapsed < step.duration)
+            while ((!skip || !skip.Skipped) && 
+                (waitForConfirm ? !panel.Confirmed : elapsed < step.duration))
             {
                 elapsed += Time.unscaledDeltaTime;
                 yield return null;
@@ -89,8 +109,16 @@ public class EventDirector : MonoBehaviour
 
             if (uiInstance != null) Destroy(uiInstance);
             if (step.eventCamera != null) step.eventCamera.Priority = previousPriority;
+
+            if (step.revealHud && step.smoothHudReveal && PlayerController.Instance != null)
+                yield return PlayerController.Instance.HUD.SmoothHideHud(false);
+            else if (step.revealHud && PlayerController.Instance != null)
+                PlayerController.Instance.HUD.InstantHideHud(false);
+
+            if ((skip && skip.Skipped && data.Skippable) || (!skip && data.Skippable)) break;
         }
 
+        if (skip != null) Destroy(skip.gameObject);
         ApplyState(GameStateType.Playing);
         isPlaying = false;
     }
@@ -122,5 +150,10 @@ public class EventDirector : MonoBehaviour
         if (data == null) return; // new game or old save without this field
         foreach (var entry in data)
             triggerCounts[entry.eventId] = entry.count;
+    }
+
+    public void ResetAllEventCounts()
+    {
+        triggerCounts.Clear();
     }
 }

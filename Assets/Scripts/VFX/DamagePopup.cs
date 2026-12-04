@@ -7,11 +7,11 @@ public class DamagePopup : MonoBehaviour
     private float disappearTimer;
     private Color textColor;
 
-    public void Setup(int damageAmount, Color damageColor, float damageScale)
+    public void Setup(string text, Color color, float scale)
     {
-        textMesh.SetText(damageAmount.ToString());
-        textMesh.color = damageColor;
-        textMesh.transform.localScale = new Vector3(damageScale, damageScale, damageScale);
+        textMesh.SetText(text);
+        textMesh.color = color;
+        textMesh.transform.localScale = new Vector3(scale, scale, scale);
         textColor = textMesh.color;
         disappearTimer = 1f;
     }

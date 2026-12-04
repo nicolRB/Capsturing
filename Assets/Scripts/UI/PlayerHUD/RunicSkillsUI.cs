@@ -12,26 +12,20 @@ public class RunicSkillsUI : MonoBehaviour
     [SerializeField] private Color cooldownTint = new Color(0.25f, 0.25f, 0.25f, 1f);
 
     [Header("References")]
-    [SerializeField] private RunicCommands runicCommands;
     [SerializeField] private GameObject skillIconPrefab;
 
     private List<GameObject> skillIcons = new List<GameObject>(); 
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        runicCommands = FindFirstObjectByType<RunicCommands>();
-        if (runicCommands == null)
-            Debug.LogWarning("Runic Skills UI: Missing Runic Commands");
-
         if (skillIconPrefab == null)
-            Debug.LogWarning("Runic Skills UI: Missing Skill Icon Prefab");
+            Debug.LogWarning("Runic Skills UI: Missing Skill Icon Prefab", this);
     }
 
     // Update is called once per frame
     void Update()
     {
-        if (skillIcons.Count > 0 && runicCommands.SummonedRunic != null)
+        if (skillIcons.Count > 0 && PlayerController.Instance.SummonedRunic != null)
             UpdateSkillIcons();
     }
 
@@ -48,11 +42,11 @@ public class RunicSkillsUI : MonoBehaviour
 
             if (skillIconImage != null)
             {
-                skillIconImage.sprite = runicCommands.SummonedRunic.Skills[i].SkillSprite;
+                skillIconImage.sprite = PlayerController.Instance.SummonedRunic.Skills[i].SkillSprite;
             }
 
-            Skill skill = runicCommands.SummonedRunic.Skills[i];
-            float skillCooldown = runicCommands.SummonedRunic.Combat.SkillCooldowns[skill];
+            Skill skill = PlayerController.Instance.SummonedRunic.Skills[i];
+            float skillCooldown = PlayerController.Instance.SummonedRunic.Combat.SkillCooldowns[skill];
 
             if (skillCooldown > 0)
             {
@@ -81,9 +75,9 @@ public class RunicSkillsUI : MonoBehaviour
             Destroy(child.gameObject);
         skillIcons.Clear();
 
-        if (runicCommands.SummonedRunic != null)
+        if (PlayerController.Instance.SummonedRunic != null)
         {
-            int skillAmount = Mathf.Min(runicCommands.SummonedRunic.Skills.Count, maxSkills);
+            int skillAmount = Mathf.Min(PlayerController.Instance.SummonedRunic.Skills.Count, maxSkills);
             for (int i = 0; i < skillAmount; i++)
             {
                 GameObject skillIcon = Instantiate(skillIconPrefab, transform);
@@ -93,7 +87,7 @@ public class RunicSkillsUI : MonoBehaviour
 
                 if (skillIconImage != null)
                 {
-                    skillIconImage.sprite = runicCommands.SummonedRunic.Skills[i].SkillSprite;
+                    skillIconImage.sprite = PlayerController.Instance.SummonedRunic.Skills[i].SkillSprite;
                 }
                 skillIcons.Add(skillIcon);
             }

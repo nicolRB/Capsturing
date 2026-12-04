@@ -64,24 +64,28 @@ public class SettingsMenu : MonoBehaviour
     { 
         masterVolume = (int)v;     
         working.masterVolume = (int)v;     // <--- Atualiza o struct working!
+        SettingsManager.Apply(working);
         RefreshChanged(); 
     }
     public void SetMusicVolume(float v)      
     { 
         musicVolume = (int)v;      
         working.musicVolume = (int)v;      // <--- Atualiza o struct working!
+        SettingsManager.Apply(working);
         RefreshChanged(); 
     }
     public void SetSFXVolume(float v)        
     { 
         sfxVolume = (int)v;        
         working.sfxVolume = (int)v;        // <--- Atualiza o struct working!
+        SettingsManager.Apply(working);
         RefreshChanged(); 
     }
     public void SetVoiceVolume(float v)      
     { 
         voiceVolume = (int)v;      
         working.voiceVolume = (int)v;      // <--- Atualiza o struct working!
+        SettingsManager.Apply(working);
         RefreshChanged(); 
     }
     public void SetHUDScale(float v)         
@@ -100,6 +104,7 @@ public class SettingsMenu : MonoBehaviour
     public void ResetToDefaults()
     {
         working = GameSettings.Default;
+        SettingsManager.Apply(working);
         RefreshSliders();
         RefreshChanged();
     }

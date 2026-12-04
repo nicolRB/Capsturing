@@ -430,7 +430,10 @@ public class RunicsMenu : MonoBehaviour
 
         if (miniInspectorRunicIconBg != null)
         {
-            miniInspectorRunicIconBg.color = Color.white;
+            miniInspectorRunicIconBg.color =
+                RunicStorageManager.Instance.TryGetSpeciesColor(runicData, out Color speciesColor)
+                    ? speciesColor
+                    : new Color(0, 0, 0, 0);
         }
 
         if (nameField != null)

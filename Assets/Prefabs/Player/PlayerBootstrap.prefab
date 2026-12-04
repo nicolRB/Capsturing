@@ -45,3 +45,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GameCore::PlayerBootstrap
   userPrefab: {fileID: 1347137931651056868, guid: 4398c077d199a804986be2c2403b5b8b, type: 3}
+  gameOverPrefab: {fileID: 2960507741762454241, guid: e2196df6ebffb554e82d41bf1de05a0a, type: 3}

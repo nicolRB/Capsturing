@@ -16,5 +16,6 @@ public class PlayerSpawn : MonoBehaviour
         }
 
         PlayerController.Instance.TeleportTo(transform.position, transform.rotation);
+        PlayerController.Instance.AnimationCoordinator.ResetToIdle();
     }
 }

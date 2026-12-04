@@ -1,12 +1,14 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
+using System.Collections;
 
 public enum RunicFightingCommand { Pacific, Escort, Aggressive }
 public enum RunicPointCommand { Stand, Scout, Patrol, Ignore }
+public enum MovementMode { Idle, Walking, Jogging, Sprinting }
+
 
 // Idle - no active action; Channeling - playing the spell minigame;
 // Aiming - the spell is charged and ready to launch;
@@ -25,7 +27,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private int defense = 5;
     [SerializeField] private int magicDefense = 5;
     [SerializeField] private int knockbackResistance = 0;
-    [SerializeField] private int magic = 5;
+    [SerializeField] private int magic = 10;
 
     [Header("Resonance")]
     [SerializeField] private int resonantDefense;
@@ -36,7 +38,7 @@ public class PlayerController : MonoBehaviour
     public int CurrentHP => currentHP;
     public int Defense => defense + resonantDefense;
     public int MagicDefense => magicDefense + resonantMagicDefense;
-    public int Magic => magic + resonantMagicDefense;
+    public int Magic => magic + resonantMagic;
 
     [Header("Movement")]
     [SerializeField] private float walkSpeed = 1.25f;
@@ -44,7 +46,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float sprintSpeed = 10f;
     [SerializeField] private float currentSpeed;
     [SerializeField] private Key runKey = Key.LeftShift;
-    [SerializeField] private Key walkKey = Key.LeftAlt;
+    [SerializeField] private Key walkKey = Key.LeftCtrl;
     private bool isTryingToWalk;
     private bool isTryingToSprint;
 
@@ -91,6 +93,7 @@ public class PlayerController : MonoBehaviour
     private Rigidbody rb;
     private CapsuleCollider capsule;
     private Vector3 movementDirection;
+    private int groundCheckMask;
 
     [Header("State Flags")]
     [SerializeField] private bool moving = false;
@@ -103,28 +106,39 @@ public class PlayerController : MonoBehaviour
 
     [Header("Runics")]
     [SerializeField] private int maxPartySize = 3;
+    [SerializeField] private Runic summonedRunic;
     [SerializeField] private RunicFightingCommand fightingCommand = RunicFightingCommand.Escort;
     [SerializeField] private RunicPointCommand pointCommand = RunicPointCommand.Stand;
     [SerializeField] private Runic commandedTarget;
 
     public int MaxPartySize => maxPartySize;
+    public Runic SummonedRunic => summonedRunic;
 
     [Header("References")]
     [SerializeField] private GameObject playerCharacter;
     [SerializeField] private CameraController cameraController;
     [SerializeField] private MenuManager menuManager;
-    [SerializeField] private GameObject playerHUD;
+    [SerializeField] private PlayerHud playerHUD;
     [SerializeField] private CanvasGroup hudCanvasGroup;
     [SerializeField] private GameObject aimIndicator;
+    [SerializeField] private Transform firePoint;
     [SerializeField] private SpellcastingCoordinator spellcastingCoordinator;
     [SerializeField] private RunicCommands runicCommand;
     [SerializeField] private SummonedRunicUI summonedRunicUI;
     [SerializeField] private PlayerAnimationCoordinator animationCoordinator;
+    [SerializeField] private PlayerSFXController sfxController;
 
     private bool useAimIndicator = true;
     private float groundedGraceTimer;
     private bool frozen;
     private bool wantsToFaceCamera;
+    private bool isDead;
+    private bool wasGrounded;
+    private bool InputBlocked =>
+    frozen || (GameFlowManager.Instance != null && GameFlowManager.Instance.IsGamePaused) || isDead;
+
+    public event Action OnJumped;
+    public event Action OnLanded;
 
     public GameObject PlayerCharacter => playerCharacter;
     public CameraController CameraController => cameraController;
@@ -137,8 +151,9 @@ public class PlayerController : MonoBehaviour
             return menuManager;
         }
     }
-    public GameObject PlayerHUD => playerHUD;
+    public PlayerHud HUD => playerHUD;
     public GameObject AimIndicator => aimIndicator;
+    public Transform FirePoint => firePoint;
     public bool UseAimIndicator => useAimIndicator;
     public RunicFightingCommand FightingCommand => fightingCommand;
     public RunicPointCommand PointCommand => pointCommand;
@@ -146,14 +161,17 @@ public class PlayerController : MonoBehaviour
     public RunicCommands RunicCommand => runicCommand;
     public SummonedRunicUI RunicUI => summonedRunicUI;
     public Rigidbody Rb => rb;
-    private bool InputBlocked =>
-    frozen || (GameFlowManager.Instance != null && GameFlowManager.Instance.IsGamePaused);
+    public PlayerAnimationCoordinator AnimationCoordinator => animationCoordinator;
+    public MovementMode MovementMode { get; private set; }
+    public SpellcastingCoordinator SpellcastingCoordinator => spellcastingCoordinator;
 
     private void Awake()
     {
         if (Instance != null && Instance != this)
         {
-            Debug.LogWarning($"PlayerController duplicated in '{name}'. Keeping '{Instance.name}'.", this);
+            Debug.LogWarning($"PlayerController duplicated in '{name}'.", this);
+            gameObject.SetActive(false);
+            Destroy(transform.root.gameObject);
             return;
         }
         Instance = this;
@@ -161,6 +179,11 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody>();
         capsule = GetComponent<CapsuleCollider>();
         runicCommand = GetComponent<RunicCommands>();
+
+        groundCheckMask = Physics.DefaultRaycastLayers;
+        int hitboxLayer = LayerMask.NameToLayer("Hitbox");
+        if (hitboxLayer >= 0)
+            groundCheckMask &= ~(1 << hitboxLayer);
 
         if (rb == null)
         {
@@ -173,6 +196,8 @@ public class PlayerController : MonoBehaviour
 
         if (capsule == null)
             Debug.LogWarning("PlayerController is missing the required CapsuleCollider component.", this);
+        else
+            wasGrounded = IsGrounded();
 
         SettingsManager.OnSettingsChanged += Apply;
 
@@ -184,7 +209,7 @@ public class PlayerController : MonoBehaviour
             menuManager = FindFirstObjectByType<MenuManager>();
 
         if (playerHUD == null) 
-            playerHUD = GameObject.Find("PlayerHUD");
+            playerHUD = FindFirstObjectByType<PlayerHud>();
 
         if (playerCharacter == null) 
             playerCharacter = gameObject;
@@ -202,6 +227,9 @@ public class PlayerController : MonoBehaviour
         if (animationCoordinator == null)
             animationCoordinator = GetComponent<PlayerAnimationCoordinator>();
 
+        if (sfxController == null)
+            sfxController = GetComponent<PlayerSFXController>();
+
         WarnIfMissing(cameraController, nameof(cameraController));
         WarnIfMissing(menuManager, nameof(menuManager));
         WarnIfMissing(aimIndicator, nameof(aimIndicator));
@@ -212,6 +240,12 @@ public class PlayerController : MonoBehaviour
     }
 
     void OnDisable() => SettingsManager.OnSettingsChanged -= Apply;
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
 
     public void SetCastingState(CastState newState)
     {
@@ -234,6 +268,7 @@ public class PlayerController : MonoBehaviour
         {
             moving = false; // evita ficar com a animação de andar "presa"
             movementDirection = Vector3.zero;
+            MovementMode = MovementMode.Idle;
             return;
         }
 
@@ -243,6 +278,7 @@ public class PlayerController : MonoBehaviour
         HandleMovementInput();
         HandleDashInput();
         HandleJumpInput();
+        UpdateGroundedState();
         HandleRotation();
         UpdateCooldowns();
         if (currentHP <= 0) Die();
@@ -314,6 +350,19 @@ public class PlayerController : MonoBehaviour
                 targetSpeed = sprintSpeed;
 
             currentSpeed = Mathf.Lerp(currentSpeed, targetSpeed, Time.deltaTime * 5f);
+
+            if (!moving)
+                MovementMode = MovementMode.Idle;
+            else if (isTryingToWalk)
+                MovementMode = MovementMode.Walking;
+            else if (isTryingToSprint && isMovingForward)
+                MovementMode = MovementMode.Sprinting;
+            else
+                MovementMode = MovementMode.Jogging;
+        }
+        else
+        {
+            MovementMode = MovementMode.Idle;
         }
     }
 
@@ -421,6 +470,7 @@ public class PlayerController : MonoBehaviour
 
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
+            OnJumped?.Invoke();
         }
     }
 
@@ -449,6 +499,16 @@ public class PlayerController : MonoBehaviour
             cooldownTimer -= Time.deltaTime;
     }
 
+    private void UpdateGroundedState()
+    {
+        bool grounded = IsGrounded();
+
+        if (grounded && !wasGrounded)
+            OnLanded?.Invoke();
+
+        wasGrounded = grounded;
+    }
+
     // ---------------- GROUND CHECK ----------------
     public bool IsGrounded()
     {
@@ -459,7 +519,14 @@ public class PlayerController : MonoBehaviour
         float radius = capsule.radius * 0.85f;
         float maxDistance = capsule.bounds.extents.y + 0.2f;
 
-        bool hit = Physics.SphereCast(origin, radius, Vector3.down, out _, maxDistance);
+        bool hit = Physics.SphereCast(
+            origin,
+            radius,
+            Vector3.down,
+            out _,
+            maxDistance,
+            groundCheckMask,
+            QueryTriggerInteraction.Ignore);
 
         if (groundedGraceTimer > 0f)
         {
@@ -479,8 +546,11 @@ public class PlayerController : MonoBehaviour
         aimIndicator.transform.localScale = new Vector3(scale, scale, scale);
     }
 
-    public void LoadPlayerData(SaveDataContainer data)
+    public IEnumerator LoadPlayerData(SaveDataContainer data)
     {
+        isDead = false;
+        playerHUD.InstantHideHud(false);
+
         maxHP = data.playerMaxHP;
         currentHP = data.playerHP;
         Vector3 loadedPosition = new Vector3(data.playerPosition[0], data.playerPosition[1], data.playerPosition[2]);
@@ -494,6 +564,23 @@ public class PlayerController : MonoBehaviour
         jumpBufferTimer = 0f;
 
         TeleportTo(loadedPosition, loadedRotation);
+
+        SpellBook spellBook = SpellBook.Instance;
+        if (spellBook != null)
+        {
+            foreach (Transform spell in spellBook.spellListParent)
+            {
+                if (spell.TryGetComponent<SpellBase>(out _))
+                    Destroy(spell.gameObject);
+            }
+
+            yield return null;
+
+            spellBook.RefreshOwned();
+
+            foreach (string spellId in data.spellsLearnt)
+                spellBook.LearnSpell(spellId);
+        }
 
         if (spellcastingCoordinator != null)
             spellcastingCoordinator.SetSpellCooldowns(data.spellCooldownList);
@@ -509,6 +596,14 @@ public class PlayerController : MonoBehaviour
         data.playerPosition[1] = transform.position.y;
         data.playerPosition[2] = transform.position.z;
         data.playerRotation = transform.rotation.eulerAngles.y;
+
+        if (SpellBook.Instance != null)
+        {
+            data.spellsLearnt = SpellBook.Instance.OwnedSpells
+                .Select(spell => spell.SpellId)
+                .ToList();
+        }
+
         if (spellcastingCoordinator != null)
             data.spellCooldownList = spellcastingCoordinator.SpellCooldowns;
     }
@@ -523,6 +618,8 @@ public class PlayerController : MonoBehaviour
 
         if (damage > 0)
             currentHP -= damage;
+
+        sfxController?.PlayDamageSFX();
 
         if (currentHP <= 0)
             Die();
@@ -586,6 +683,11 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    public void FullHeal()
+    {
+        currentHP = maxHP;
+    }
+
     public void SetHP(int amount)
     {
         currentHP = amount;
@@ -602,14 +704,43 @@ public class PlayerController : MonoBehaviour
 
     public void Die()
     {
+        if (isDead)
+            return;
+
+        if (playerHUD != null)
+            StartCoroutine(playerHUD.SmoothHideHud(true));
+        else
+            Debug.LogWarning("PlayerController: Player HUD not found; cannot hide it on death.", this);
+
+        Debug.Log("Player has died");
+
+        sfxController?.PlayDeathSFX();
+
         if (currentHP > 0)
             currentHP = 0;
 
         if (currentHP < 0)
             Debug.Log("Overkill Damage Amout = " + (-currentHP));
 
-        // gameover logic...
+        isDead = true;
+
+        if (GameOver.Instance != null)
+        {
+            GameOver.Instance.StartCoroutine(GameOver.Instance.FadeInGameOverScreen());
+            GameOver.Instance.StartCoroutine(GameOver.Instance.PlayGameOverMusicAfterDelay());
+        }
+        else
+        {
+            Debug.Log("PlayerController: GameOver instance not found.");
+        }
+
+        if (GameFlowManager.Instance != null)
+        {
+            GameFlowManager.Instance.SetState(GameStateType.GameOver);
+        }
     }
+
+    // ---------------- Runic Commands ----------------
 
     public void SetCommandedTarget(Runic target)
     {
@@ -618,6 +749,8 @@ public class PlayerController : MonoBehaviour
         if (target == null)
             Debug.Log("Alvo do Rúnico limpo.");
     }
+
+    // ---------------- Miscellaneous ----------------
 
     public void ApplyRunicResonance(List<RunicSaveData> party)
     {
@@ -630,14 +763,16 @@ public class PlayerController : MonoBehaviour
         }
 
         resonantDefense = Mathf.RoundToInt(
-            party.Sum(r => r.defense) + party.Max(r => r.defense));
+            party.Sum(r => r.defense / 6) + party.Max(r => r.defense / 3));
 
         resonantMagic = Mathf.RoundToInt(
-            party.Sum(r => r.magic) + party.Max(r => r.magic));
+            party.Sum(r => r.magic / 6) + party.Max(r => r.magic / 3));
 
         resonantMagicDefense = Mathf.RoundToInt(
-            party.Sum(r => r.magicDefense) + party.Max(r => r.magicDefense));
+            party.Sum(r => r.magicDefense / 6) + party.Max(r => r.magicDefense / 3));
     }
+
+    // ---------------- Utility ----------------
 
     public void TeleportTo(Vector3 position, Quaternion rotation)
     {
@@ -685,6 +820,81 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    public void SetSummonedRunic(Runic runic)
+    {
+        if (runic == null)
+        {
+            ClearSummonedRunic();
+            return;
+        }
+
+        summonedRunic = runic;
+
+        if (summonedRunicUI != null)
+        {
+            summonedRunicUI.gameObject.SetActive(true);
+            summonedRunicUI.SetRunic(summonedRunic);
+        }
+
+        if (playerHUD != null && playerHUD.RunicCommandsUI != null)
+            playerHUD.RunicCommandsUI.SetActive(summonedRunic != null);
+    }
+
+    public void ClearSummonedRunic()
+    {
+        summonedRunic = null;
+
+        if (summonedRunicUI != null)
+        {
+            summonedRunicUI.SetRunic(null);
+            summonedRunicUI.gameObject.SetActive(false);
+        }
+
+        if (playerHUD != null && playerHUD.RunicCommandsUI != null)
+            playerHUD.RunicCommandsUI.SetActive(false);
+    }
+
+    // destroys PlayerController's root parent for cleanup
+    public void DestroyUser()
+    {
+        GameObject root = gameObject.transform.root.gameObject;
+        Destroy(root);
+    }
+    
+    public void Respawn(string respawnPointId)
+    {
+        isDead = false;
+        FullHeal();
+        playerHUD.InstantHideHud(false);
+
+        if (RunicStorageManager.Instance != null)
+            RunicStorageManager.Instance.HealAllRunics();
+
+        SetCastingState(CastState.Idle);
+        movementDirection = Vector3.zero;
+        moving = false;
+        jumpBufferTimer = 0f;
+        invencibilityTime = 2f;
+        ClearSummonedRunic();
+
+        foreach (var point in FindObjectsByType<RespawnPoint>(FindObjectsSortMode.None))
+        {
+            if (point.RespawnPointId != respawnPointId) continue;
+            TeleportTo(point.transform.position, point.transform.rotation);
+            if (GameFlowManager.Instance != null)
+                GameFlowManager.Instance.SetState(GameStateType.Playing);
+            return;
+        }
+
+        Debug.LogWarning($"Respawn point with ID '{respawnPointId}' not found.");
+    }
+
+    private void WarnIfMissing(UnityEngine.Object reference, string referenceName)
+    {
+        if (reference == null)
+            Debug.LogWarning($"PlayerController is missing the {referenceName} reference.", this);
+    }
+
     // ---------------- Settings ---------------- 
 
     void Apply(GameSettings s)
@@ -704,11 +914,5 @@ public class PlayerController : MonoBehaviour
 
         if (hudCanvasGroup != null)
             hudCanvasGroup.alpha = s.hudOpacity / 100f;
-    }
-
-    private void WarnIfMissing(UnityEngine.Object reference, string referenceName)
-    {
-        if (reference == null)
-            Debug.LogWarning($"PlayerController is missing the {referenceName} reference.", this);
     }
 }

@@ -15,6 +15,8 @@ public class MenuManager : MonoBehaviour
     [SerializeField] private GameObject runicStorageMenu;
     [SerializeField] private GameObject settingsMenu;
     [SerializeField] private GameObject runicInspectionMenu;
+    [SerializeField] private Vector2 popupTextOffset = new Vector2(0, 0);
+    [SerializeField] private Color popupTextColor = new Color(0.24f, 0.24f, 0.24f);
     private GameObject currentMenu;
     private readonly List<GameObject> previousMenus = new List<GameObject>();
 
@@ -42,16 +44,6 @@ public class MenuManager : MonoBehaviour
         if (runicStorageMenu != null) runicStorageMenu.SetActive(false);
         if (runicInspectionMenu != null) runicInspectionMenu.SetActive(false);
         if (settingsMenu != null) settingsMenu.SetActive(false);
-
-        if (SaveManager.Instance != null && SaveManager.Instance.TryConsumePendingLoad(out SaveDataContainer pending)
-        && RunicStorageManager.Instance != null)
-        {
-            PlayerController.Instance.LoadPlayerData(pending);
-            RunicStorageManager.Instance.LoadPartyData(pending);
-
-            if (EventDirector.Instance != null)
-                EventDirector.Instance.LoadSaveData(pending.eventCounts);
-        }
     }
 
     void Update()
@@ -78,9 +70,9 @@ public class MenuManager : MonoBehaviour
         currentMenu = menu;
         currentMenu.SetActive(true);
 
-        if (PlayerController.Instance != null && PlayerController.Instance.PlayerHUD != null)
+        if (PlayerController.Instance != null && PlayerController.Instance.HUD != null)
         {
-            PlayerController.Instance.PlayerHUD.SetActive(false);
+            PlayerController.Instance.HUD.InstantHideHud(true);
         }
     }
 
@@ -107,9 +99,9 @@ public class MenuManager : MonoBehaviour
             currentMenu.SetActive(false);
             currentMenu = null;
 
-            if (!IsPaused && PlayerController.Instance != null && PlayerController.Instance.PlayerHUD != null)
+            if (!IsPaused && PlayerController.Instance != null && PlayerController.Instance.HUD != null)
             {
-                PlayerController.Instance.PlayerHUD.SetActive(true);
+                PlayerController.Instance.HUD.InstantHideHud(false);
             }
         }
     }
@@ -134,8 +126,8 @@ public class MenuManager : MonoBehaviour
 
         currentMenu = pauseMenu;
 
-        if (PlayerController.Instance != null && PlayerController.Instance.PlayerHUD != null)
-            PlayerController.Instance.PlayerHUD.SetActive(false);
+        if (PlayerController.Instance != null && PlayerController.Instance.HUD != null)
+            PlayerController.Instance.HUD.InstantHideHud(true);
 
         if (pauseMenu != null)
             pauseMenu.SetActive(true);
@@ -153,8 +145,8 @@ public class MenuManager : MonoBehaviour
 
         if (pauseMenu != null) pauseMenu.SetActive(false);
 
-        if (PlayerController.Instance != null && PlayerController.Instance.PlayerHUD != null && PlayerController.Instance.CastingState != CastState.Channeling)
-            PlayerController.Instance.PlayerHUD.SetActive(true);
+        if (PlayerController.Instance != null && PlayerController.Instance.HUD != null && PlayerController.Instance.CastingState != CastState.Channeling)
+            PlayerController.Instance.HUD.InstantHideHud(false);
         
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
@@ -182,11 +174,44 @@ public class MenuManager : MonoBehaviour
 
     public SaveDataContainer GetCurrentGameData()
     {
+        if (SaveManager.Instance == null)
+        {
+            Debug.LogError("SaveManager instance is null. Cannot get current game data.");
+            return null;
+        }
+
         SaveDataContainer data = new SaveDataContainer();
-        PlayerController.Instance.PopulateSaveData(data);
-        RunicStorageManager.Instance.PopulateSaveData(data);
+
+        if (PlayerController.Instance != null)
+        {
+            PlayerController.Instance.PopulateSaveData(data);
+        }
+
+        if (RunicStorageManager.Instance != null)
+        {
+            RunicStorageManager.Instance.PopulateSaveData(data);
+        }
+
         if (EventDirector.Instance != null)
+        {
             data.eventCounts = EventDirector.Instance.GetSaveData();
+        }
+
+        if (GameOver.Instance != null)
+        {
+            data.respawnData = GameOver.Instance.GetRespawnData();
+        }
+
+        if (WorldTimer.Instance != null)
+        {
+            data.savePlayTime = WorldTimer.Instance.TotalPlayTime;
+        }
+
+        if (RunicSpawnCoordinator.Instance != null)
+        {
+            RunicSpawnCoordinator.Instance.PopulateSaveData(data);
+        }
+
         data.sceneIndex = SceneManager.GetActiveScene().buildIndex;
         return data;
     }
@@ -194,7 +219,7 @@ public class MenuManager : MonoBehaviour
     public void SaveGame()
     {
         SaveManager.Instance.SaveGame(GetCurrentGameData());
-        PopupText(new Vector2(-800, -400), "Game Saved", 50, new Color(0.12f, 0.12f, 0.12f));
+        PopupText(popupTextOffset, "Game Saved", 50, popupTextColor);
     }
 
     public void MainMenu()

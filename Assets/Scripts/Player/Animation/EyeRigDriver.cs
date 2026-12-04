@@ -73,7 +73,15 @@ public class EyeRigDriver : MonoBehaviour
     {
         if (!AllAssigned()) return;
         if (!restCaptured) CaptureRest();   // primeira vez: grava a pose atual como repouso
-        var m = Application.isPlaying ? eyesRenderer.material : eyesRenderer.sharedMaterial;
+        var m = Application.isPlaying
+            ? eyesRenderer.material
+            : eyesRenderer.sharedMaterial;
+
+        if (m == null)
+        {
+            Debug.LogError("EyeRigDriver: Eyes Renderer has no material assigned.", this);
+            return;
+        }
 
         float cy = Loc(eyeshapeCtrl, rShapeCtrl).y;
         int sL = Idx(Loc(shapeL, rShapeL).y + cy, shapeCount);

@@ -12,6 +12,24 @@ public class PlayerAnimationCoordinator : MonoBehaviour
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
 
+        if (animator != null)
+        {
+            FootstepController footsteps = GetComponent<FootstepController>();
+            if (footsteps == null)
+                footsteps = GetComponentInParent<FootstepController>();
+            if (footsteps == null)
+                footsteps = GetComponentInChildren<FootstepController>();
+
+            if (footsteps != null)
+            {
+                FootstepAnimationEventRelay relay = animator.GetComponent<FootstepAnimationEventRelay>();
+                if (relay == null)
+                    relay = animator.gameObject.AddComponent<FootstepAnimationEventRelay>();
+
+                relay.Initialize(footsteps);
+            }
+        }
+
         lastPosition = transform.position;
     }
 

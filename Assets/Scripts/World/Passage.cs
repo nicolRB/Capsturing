@@ -22,6 +22,8 @@ public class Passage : MonoBehaviour
 
     public void GoToLocation()
     {
+        PlayerController.Instance.ClearSummonedRunic();
+        
         if (SceneChanger.Instance != null && manualCoordinates)
         {
             SceneChanger.Instance.LoadSceneAtCoordinate(targetSceneIndex, targetCoordinates, rotation);
@@ -30,5 +32,10 @@ public class Passage : MonoBehaviour
         {
             SceneChanger.Instance.LoadSceneAtEntry(targetSceneIndex, entryPointId);
         }
+    }
+
+    public void DelayedGoToLocation(float delay)
+    {
+        Invoke(nameof(GoToLocation), delay);
     }
 }

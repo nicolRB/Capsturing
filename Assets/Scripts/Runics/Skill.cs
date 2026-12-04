@@ -107,6 +107,8 @@ public struct SkillEmission {
     [SerializeField] private bool rotateToFaceTarget;
     [SerializeField] private Vector3 customRotation;
     [SerializeField] private float emissionScale;
+    [Tooltip("Se marcado, todos os projéteis desta emissão compartilham um registro de acertos (cada alvo toma dano uma vez por uso do golpe).")]
+    [SerializeField] private bool shareHitGroup;
 
     public GameObject EmissionPrefab => emissionPrefab;
     public float Speed => speed;
@@ -119,6 +121,7 @@ public struct SkillEmission {
     public bool RotateToFaceTarget => rotateToFaceTarget;
     public Vector3 CustomRotation => customRotation;
     public float EmissionScale => emissionScale; 
+    public bool ShareHitGroup => shareHitGroup;
 }
 
 [System.Serializable]
@@ -152,6 +155,9 @@ public struct SkillStep
     [Tooltip("Projectiles and VFX")]
     [SerializeField] private List<SkillEmission> emissions;
 
+    [Tooltip("Sound effect played when the runic takes a step in this skill")]
+    [SerializeField] private AudioClip stepSFX;
+
     public float Delay => delay;
     public SkillMovementType MovementType => movementType;
     public float Force => force;
@@ -161,6 +167,7 @@ public struct SkillStep
     public float HitboxSize => hitboxSize;
     public bool Continuous => continuous;
     public List<SkillEmission> Emissions => emissions;
+    public AudioClip StepSFX => stepSFX;
 }
 
 [CreateAssetMenu(fileName = "NewSkill", menuName = "Runic/Skill")]

@@ -85,7 +85,7 @@ public class RunicInspectionMenu : MonoBehaviour
             runicIcon.color = runicSprite != null ? Color.white : Color.black;
 
             if (runicIconBg != null)
-                runicIconBg.color = runicSprite != null ? Color.white : new Color(0,0,0,0);
+                runicIconBg.color = runicSprite != null ? species.SpeciesColor : new Color(0,0,0,0);
 
             string speciesName = species != null && !string.IsNullOrEmpty(species.SpeciesName)
                 ? species.SpeciesName : "?";

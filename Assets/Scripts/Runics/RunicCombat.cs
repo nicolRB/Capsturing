@@ -256,6 +256,11 @@ public class RunicCombat : MonoBehaviour
     {
         Debug.Log(runic + " using Skill: " + skill.SkillName);
 
+        if (runic.AttackSFX != null)
+            runic.AudioSource.PlayOneShot(
+                runic.AttackSFX,
+                SettingsManager.ScaleSfxVolume(runic.SFXVolume));
+
         StopAllEmissions();
         ClearPendingLandingImpact();
 
@@ -354,6 +359,14 @@ public class RunicCombat : MonoBehaviour
 
     private void ExecuteStepStart(Skill skill,SkillStep step, float stepDuration)
     {
+        if (step.StepSFX != null)
+        {
+            if (SFXPlayer.Instance != null)
+                SFXPlayer.Instance.PlaySFX(step.StepSFX, transform.position);
+            else
+                Debug.LogWarning("RunicCombat: SFXPlayer instance not found.", this);
+        }
+
         // Re-aim if necessary at the start of the step
         Transform targetTransform = GetCurrentTargetTransform();
         if (step.ReAimAtTarget && targetTransform != null)
@@ -417,7 +430,8 @@ public class RunicCombat : MonoBehaviour
         if (step.HitboxType != SkillHitboxType.None
             && step.HitboxType != SkillHitboxType.JumpImpactAOE)
         {
-            float totalPower = runic.GetKeyStatValue(skill.KeyStat) * (skill.Power / 100f);
+            float totalPower = DamageCalculator.GetSkillTotalPower(
+                skill, runic.GetKeyStatValue(skill.KeyStat));
             hitboxRegistry.ActivateHitbox(
                 step.HitboxType, 
                 step.HitboxSize, 
@@ -464,8 +478,9 @@ public class RunicCombat : MonoBehaviour
         // Clear any hitbox that was active during the leap.
         hitboxRegistry.ResetAllHitboxes();
 
-        float totalPower = runic.GetKeyStatValue(pendingLandingImpactSkill.KeyStat)
-            * (pendingLandingImpactSkill.Power / 100f);
+        float totalPower = DamageCalculator.GetSkillTotalPower(
+            pendingLandingImpactSkill,
+            runic.GetKeyStatValue(pendingLandingImpactSkill.KeyStat));
 
         hitboxRegistry.ActivateHitbox(
             pendingLandingImpactStep.HitboxType,
@@ -543,6 +558,8 @@ public class RunicCombat : MonoBehaviour
     private System.Collections.IEnumerator EmissionRoutine(
         Skill skill, SkillEmission emission, float stepDuration, bool landing)
     {
+        HitGroup group = emission.ShareHitGroup ? new HitGroup() : null;
+
         if (emission.ContinuousEmission)
         {
             // Emit at intervals throughout the step window.
@@ -551,7 +568,7 @@ public class RunicCombat : MonoBehaviour
 
             while (elapsed < stepDuration && (landing || usingSkill))
             {
-                SpawnEmission(skill, emission, 0, 1, true);
+                SpawnEmission(skill, emission, 0, 1, true, group);
                 yield return WaitUnpaused(interval);
                 elapsed += interval;
             }
@@ -563,7 +580,7 @@ public class RunicCombat : MonoBehaviour
         {
             if (!landing && !usingSkill) yield break;
 
-            SpawnEmission(skill, emission, i, count, false);
+            SpawnEmission(skill, emission, i, count, false, group);
 
             // A delay of 0 fires all projectiles at once (shotgun); > 0 fires them sequentially.
             if (emission.MultiFireDelay > 0f && i < count - 1)
@@ -571,7 +588,8 @@ public class RunicCombat : MonoBehaviour
         }
     }
 
-    private void SpawnEmission(Skill skill, SkillEmission emission, int index, int count, bool continuous)
+    private void SpawnEmission(Skill skill, SkillEmission emission, int index, int count, 
+        bool continuous, HitGroup group)
     {
         // Origin: the selected hitbox collider (mouth, claw, etc.) or the runic itself.
         Transform origin = transform;
@@ -612,9 +630,10 @@ public class RunicCombat : MonoBehaviour
             angles += new Vector3(Random.Range(-r, r), Random.Range(-r, r), 0f);
         }
 
-        Quaternion rotation = emission.RotateToFaceTarget
-            ? baseRotation * Quaternion.Euler(angles)
+        Quaternion emissionBaseRotation = emission.RotateToFaceTarget
+            ? baseRotation
             : Quaternion.Euler(emission.CustomRotation) * emission.EmissionPrefab.transform.rotation;
+        Quaternion rotation = emissionBaseRotation * Quaternion.Euler(angles);
 
         GameObject instance = Instantiate(emission.EmissionPrefab, position, rotation);
 
@@ -625,12 +644,15 @@ public class RunicCombat : MonoBehaviour
         ProjectileScript projectile = instance.GetComponent<ProjectileScript>();
         if (projectile != null)
         {
-            projectile.Setup(
+            projectile.Setup
+            (
                 runic,
                 skill,
                 emission.Speed,
                 runic.GetKeyStatValue(skill.KeyStat),
-                runic.TameState == RunicState.Tamed);
+                runic.TameState == RunicState.Tamed,
+                group
+            );
         }
     }
 

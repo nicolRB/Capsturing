@@ -11,12 +11,14 @@ public class SceneChanger : MonoBehaviour
 
     [SerializeField] private int loadingSceneIndex = 1;
 
-    private enum PlacementMode { None, Entry, Coordinate }
+    private enum PlacementMode { None, Entry, Coordinate, Respawn, SaveLoad }
     private PlacementMode pendingMode = PlacementMode.None;
     private string pendingEntryId;
     private Vector3 pendingPosition;
     private Quaternion pendingRotation;
+    private string pendingRespawnPointId;
 
+    public bool HasPendingPlacement => pendingMode != PlacementMode.None;
 
     void Awake()
     {
@@ -72,6 +74,19 @@ public class SceneChanger : MonoBehaviour
         BeginLoad(sceneIndex);   // não LoadSceneByIndex
     }
 
+    public void LoadSceneAtRespawn(int sceneIndex, string respawnPointId)
+    {
+        pendingMode = PlacementMode.Respawn;
+        pendingRespawnPointId = respawnPointId;
+        BeginLoad(sceneIndex);
+    }
+
+    public void LoadSceneFromSave(int sceneIndex)
+    {
+        pendingMode = PlacementMode.SaveLoad;
+        BeginLoad(sceneIndex);
+    }
+
      // ---------------- Internals ----------------
 
     private void BeginLoad(int sceneIndex)
@@ -102,44 +117,6 @@ public class SceneChanger : MonoBehaviour
         StartCoroutine(FinishLoadNextFrame());
     }
 
-    private IEnumerator PlacePlayerNextFrame()
-    {
-        // Lets the Start() calls of the new scene run first.
-        yield return null;
-
-        PlacementMode mode = pendingMode;
-        pendingMode = PlacementMode.None;
-
-        Vector3 position = pendingPosition;
-        Quaternion rotation = pendingRotation;
-
-        if (mode == PlacementMode.Entry)
-        {
-            EntryPoint found = null;
-            foreach (var entry in FindObjectsByType<EntryPoint>(FindObjectsSortMode.None))
-            {
-                if (entry.Id == pendingEntryId) { found = entry; break; }
-            }
-
-            if (found == null)
-            {
-                Debug.LogWarning($"EntryPoint '{pendingEntryId}' não encontrado na cena '{SceneManager.GetActiveScene().name}'.");
-                yield break;
-            }
-
-            position = found.Position;
-            rotation = found.Rotation;
-        }
-
-        if (PlayerController.Instance == null)
-        {
-            Debug.LogWarning("PlayerController não encontrado para posicionar.");
-            yield break;
-        }
-
-        PlayerController.Instance.TeleportTo(position, rotation);
-    }
-
     private IEnumerator FinishLoadNextFrame()
     {
         // Lets the Start() methods of the new scene run first.
@@ -152,8 +129,12 @@ public class SceneChanger : MonoBehaviour
             yield break;
         }
 
-        if (TryGetPlacement(out Vector3 position, out Quaternion rotation))
+        if (pendingMode == PlacementMode.SaveLoad)
+            yield return GameSessionLoader.ApplyPendingLoad();
+        else if (TryGetPlacement(out Vector3 position, out Quaternion rotation))
             player.TeleportTo(position, rotation);
+        else if (pendingMode == PlacementMode.Respawn)
+            player.Respawn(pendingRespawnPointId);
 
         pendingMode = PlacementMode.None;
         player.SetFrozen(false);   // Always unfreezes

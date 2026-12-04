@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Unity.Cinemachine;
+using UnityEngine.SceneManagement;
 
 [DefaultExecutionOrder(100)]
 public class CameraController : MonoBehaviour
@@ -18,8 +19,14 @@ public class CameraController : MonoBehaviour
     private float xRotation;
     private float targetCameraSide = 1f;
     private bool initialized;
+    private AudioListener listener;
 
     public bool IsRightShoulder => thirdPersonFollow != null && thirdPersonFollow.CameraSide >= 0.5f;
+
+    void Awake()
+    {
+        listener = GetComponentInChildren<AudioListener>(true);
+    }
 
     private void Start()
     {
@@ -71,9 +78,21 @@ public class CameraController : MonoBehaviour
     {
         SettingsManager.OnSettingsChanged += Apply;
         Apply(SettingsManager.Current);
+        SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    private void OnDisable() => SettingsManager.OnSettingsChanged -= Apply;
+    private void OnDisable()
+    {
+        SettingsManager.OnSettingsChanged -= Apply;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (listener == null) return;
+        // Desliga o listener do player no menu, liga nas outras cenas
+        listener.enabled = scene.buildIndex != 0;
+    }
 
     private void Update()
     {

@@ -3,19 +3,19 @@
 # Capsturing
 
 **Aluno:** Nicolas Robert de Oliveira Borges  
-**Email:** nicolas.borges@catolicasc.edu.br  
+**E-mail:** nicolas.borges@catolicasc.edu.br
 
 **Status do Projeto:**
-Prototipagem
+Produção — finalização da demo jogável.
 
-**Versão de Documento:** v0.4 <br>
-**Última Atualização:** 25/08/2026
+**Versão de Documento:** v0.9 <br>
+**Última Atualização:** 01/12/2026
 
 # 1. Visão Geral
 
 ## Elevator Pitch
 
-Um jogo 3D de captura de monstro, onde o jogador usa magia para capturar e treinar criaturas sobrenaturais que se tornarão seus aliados em exploração e combate.
+Um jogo 3D de captura de monstros em que um aprendiz de mago usa feitiços e habilidade rítmica para capturar rúnicos e lutar ao lado deles.
 
 ## Gênero
 - Captura de monstro
@@ -23,21 +23,25 @@ Um jogo 3D de captura de monstro, onde o jogador usa magia para capturar e trein
 - Ação
 - Ritmo
 
-## Público Alvo
+## Público-Alvo
 
-Jogadores em busca de algo que compense habilidade dentre 16 a 35 anos.
+Jogadores entre 16 e 35 anos que gostam de exploração, captura de criaturas e desafios que recompensam habilidade e precisão.
 
 ## Plataformas
 
 - PC
 
+## Premissa narrativa
+
+O protagonista é um aprendiz de magia que se especializa em monsturgia, uma prática arriscada e pouco desenvolvida de capturar e treinar criaturas mágicas chamadas rúnicos. Orientado por seu mestre, ele busca provar sua aptidão domando um rúnico extraordinário. A demo apresenta o início dessa jornada por meio de um tutorial.
+
 # 2. Acesso ao Projeto
 
 | Item | Link |
 |-----|-----|
-| Build jogável | Itch.io / Download |
-| Repositório | GitHub |
-| Instruções de execução | Requisitos técnicos |
+| Build jogável | Itch.io |
+| Repositório | [GitHub — nicolRB/Capsturing](https://github.com/nicolRB/Capsturing) |
+| Vídeo gameplay | YouTube |
 
 # 3. Pesquisa e Referências
 
@@ -52,16 +56,16 @@ Jogadores em busca de algo que compense habilidade dentre 16 a 35 anos.
 
 ## Análise das Referências
 
-Ambos Pokemon e Palworld compartilham do mesmo gênero base de jogo de captura de monstros. Pokemon é famoso por seus designs icônicos e charmosos, e recompensa estratégia em como o jogador faz uso dos traços e capacidades individuais de seus monstros, enquanto Palworld possui mecânicas de gameplay divertidas em como o jogador participa do combate ao lado de seus companheiros. Osu, um jogo de ritmo, é a inspiração principal para as mecânicas de magia de Capsturing, exigindo foco e destreza, para jogar e garantindo bons desafios aos jogadores com sua gameplay punitiva mas que garante uma sensação de triumfo quando se obtem sucesso.
+Pokémon e Palworld são referências para o gênero de captura de criaturas: o primeiro inspira a identidade e a variedade dos rúnicos, enquanto o segundo inspira o combate compartilhado com aliados. osu! inspira os desafios rítmicos da conjuração, em que precisão e timing dão ao jogador influência sobre o resultado.
 
-# 4. Hipótese de Design
+# 4. Hipóteses de Design
 
-| Hipótese | Método de Teste |
-|-----|-----|
-| Jogadores preferem mecânicas que testem sua habilidade a chance aleatória | Playtest comparando captura baseada em ritmo vs captura puramente probabilísticaPlaytest com mecânica de captura que requer um nivel de habilidade |
-| Jogadores conseguem aprender o sistema de captura baseado em ritmo sem tutorial longo | Playtest inicial observando taxa de erro e tempo de aprendizado |
-| Usar rúnicos para exploração (montarias ou habilidades) incentiva mais exploração do mapa | Telemetria ou observação do tempo gasto explorando |
-| Participação ativa do personagem jogável junto de um rúnico aliado é mais satisfatório comparado a combate com apenas um ou outro | Observação de reação e feedback após capturas ou combates difíceis |
+| Hipótese | Como será testada | Resultado do playtest de 26/10/2026 |
+|-----|-----|-----|
+| Jogadores preferem mecânicas que testem sua habilidade à chance aleatória | Comparar a captura rítmica com uma alternativa puramente aleatória | Inconclusiva: os participantes gostaram das mecânicas, mas o teste não comparou os dois modelos |
+| Jogadores conseguem aprender a captura rítmica sem tutorial longo | Observar o aprendizado sem explicar os controles previamente | Não avaliada: os comandos e a mecânica foram explicados antes da sessão, e o trecho de tutorial ainda não funcionava |
+| Rúnicos incentivam a exploração do mapa | Observar a exploração em uma área jogável com habilidades de rúnicos | Não avaliada: a sessão ocorreu principalmente em salas de teste mecânico |
+| A participação do jogador junto de um rúnico aliado torna o combate mais interessante | Observar o combate e comparar com uma situação sem aliado | Evidência qualitativa favorável: houve interesse no combate com aliado, mas não foi feita uma comparação controlada |
 
 ## Pilares do jogo
 - **Habilidade acima de sorte**: a captura e o combate recompensam precisão e timing do jogador, não apenas estatísticas ou chance pura.
@@ -73,60 +77,71 @@ Ambos Pokemon e Palworld compartilham do mesmo gênero base de jogo de captura d
 
 ## Core Loop
 
-Explorar -> Enfrentar ou capturar rúnicos selvagens -> Treinar rúnicos -> Desenvolver novas melhorias -> Continuar Explorando
+Loop planejado para o jogo completo; a demo do TCC apresenta uma parte dele por meio do tutorial.
+
+Explorar -> Encontrar rúnicos -> Combater ou preparar uma captura -> Capturar e organizar rúnicos -> Convocar e comandar um aliado -> Continuar explorando
 
 ## Loops Secundários
-- **Loop de captura**: apontar/travar em rúnico selvagem → conjurar feitiço de captura → minigame de preparo → minigame de captura → sucesso (rúnico vai para party ou boxStorage) ou falha (rúnico permanece selvagem).
-- **Loop de combate**: identificar ameaça → comandar rúnico aliado (atacar/desviar/defender) ou agir diretamente → gerenciar HP do jogador e do rúnico → resolver combate.
-- **Loop de gerenciamento de coleção**: revisar rúnicos capturados (party + boxStorage) → organizar/trocar rúnico ativo → acompanhar progressão individual.
+- **Loop de captura**: mirar em um rúnico capturável → completar a etapa de preparação → completar o canal de captura rítmica → a precisão influencia a chance final → em caso de sucesso, o rúnico entra na coleção; em caso de falha, permanece no mundo.
+- **Loop de combate**: reconhecer a ameaça → atacar ou desviar com o personagem → convocar e comandar o rúnico aliado → administrar a sobrevivência do grupo.
+- **Loop de coleção**: consultar os rúnicos capturados → organizar o grupo e o armazenamento → escolher qual aliado convocar.
 
 ## Mecânicas Principais
 
 | Mecânica | Descrição |
 |-----|-----|
-| Movimentação | Andar, correr, pular, montarias |
-| Combate | Convocar e comandar rúnico, desviar |
-| Interação | Feitiços |
+| Movimentação | Exploração em terceira pessoa, caminhada, corrida, pulo e dash |
+| Câmera | Câmera em terceira pessoa com mira/zoom e ajuste de enquadramento |
+| Feitiços | Seleção e conjuração de feitiços; inclui projétil, invocação e captura |
+| Captura | Canal de preparação seguido de um canal rítmico; precisão, estado do alvo e modificadores influenciam a chance |
+| Combate | O jogador pode agir diretamente e lutar junto de um rúnico convocado, com habilidades e comandos |
+| Rúnicos | Criaturas com estados selvagem/domado/morto, atributos, elementos, habilidades e comportamentos configuráveis |
+| Coleção e salvamento | Organização de grupo e armazenamento, com dados persistidos em arquivos locais de save |
 
-## Camera
+## Câmera
 Câmera em terceira pessoa sobre o ombro (shoulder camera), com pivot que segue a posição do jogador sem herdar sua rotação. O jogador pode alternar o lado do ombro (tecla Q) e ajustar o campo de visão via zoom (botão direito do mouse ou durante a mira de feitiços), que aproxima suavemente a câmera. A câmera possui detecção de colisão via sphere cast contra o cenário, ajustando a distância automaticamente para evitar clipping.
 
-## Regras do Jogo
+## Sistemas
 
 **Vitória**
 
-Capturar um rúnico de alta raridade.
+Na demo, concluir a sequência de tutorial. Capturar um rúnico extraordinário é o objetivo de longo prazo do jogo completo, não uma condição implementada nesta entrega.
 
 **Derrota**
 
-HP cai para 0.
+O HP do jogador chega a zero.
 
 **Progressão**
 
-Capturar novos rúnicos, treinar rúnicos capturados, desbloquear novas melhorias
+Na demo, o jogador aprende os sistemas, aprende um novo feitiço, captura rúnicos e organiza seu grupo. Treinamento aprofundado e desbloqueio de melhorias pertencem à expansão futura do jogo.
 
 # 6. Escopo do Projeto
 
-## Inclui
+## Escopo da entrega
 
-- Ao menos 3 regiões para explorar
-- Ao menos 12 tipos de rúnicos diferentes
-- 3 rúnicos únicos de alta raridade
-- Sistema de Captura de rúnicos
-- Armazenamento de rúnicos em save local por json
+- Uma demo jogável centrada no tutorial, distribuída pelas cenas `Patio`, `TowerInside` e `TowerTop`, com eventos de introdução e encerramento.
+- Movimentação e câmera em terceira pessoa.
+- Conjuração de feitiços, minigame rítmico de captura e combate.
+- Rúnicos com espécies, atributos, elementos, habilidades e comportamentos.
+- HUD, menus, seleção de feitiços e rúnicos, gerenciamento de grupo e armazenamento.
+- Salvamento local em JSON.
+- Direção visual definida para o conteúdo incluído na demo.
 
-## Não Inclui
+O banco de dados atual contém quatro espécies de rúnicos. A demo do TCC não pretende representar todo o elenco ou todas as regiões planejadas para o jogo completo.
 
-- Sistema de crafting
+## O jogo não inclui
+
+- Crafting
 - Multiplayer
-- Geração Procedural
-- Mecânicas de sobrevivência
+- Geração procedural
+- Mecânicas de sobrevivência.
+- Árvore de habilidades, dungeons com puzzles, quests ou NPCs.
  
 # 7. Prototipagem
 
 | Protótipo | Objetivo | Resultado |
-| Movimento Básico | Validar Controle | Sob ajustes |
-| Minigame de ritmo | Testar timing | Sob ajustes |
+| Movimento Básico | Validar Controle | Satisfatório |
+| Minigame de ritmo | Testar timing | Satisfatório |
 | Entidade Seguidora do Player | Testar pathfinding | Satisfatório |
 
 ## Enredo Base
@@ -135,7 +150,7 @@ O personagem jogável, um frágil praticante de magia que visa se tornar um verd
 Para que o protagonista se torne um verdadeiro mago, ele precisa demonstrar um nível de aptidão em sua área de estudo através de algum feito considerável relacionado a sua área, e como foi instruído por seu mestre mago, para isto, ele precisará demonstrar que pode domar e treinar algum tipo de rúnico extraordinário, que apenas um professional poderia, como demonstração de estar pronto para estar intitulado de mago.
 
 ## Mecânicas do Jogo (RF)
-* Movimentação & Exploração: O jogador corre, pula e escala através de um mundo 3D aberto para explorar.
+* Movimentação: O jogador corre, pula através de um mundo 3D aberto para se navegar pelo mapa.
 * Combate: O jogador pode ser atacado por, ou atacar, um rúnico, no qual caso sua opção principal sera comandar um rúnico próprio para lutar. O jogador pode tanto desviar para evitar ataques quanto comandar seu rúnico aliado a desviar, comandá-lo a atacar diretamente ou manter-se na defensiva, e pode comandar o rúnico aliado a usar alguma habilidade disponível.
 * Captura: O jogador pode capturar um rúnico ao utilizar um feitiço de captura, oque inicia um mini-jogo de ritmo com em que se deve seguir comandos demonstrados de cliques com mouse e tecla sensiveis a timing e, para o mouse, posicionamento, com a precisão no mini-jogo adicionando à probabilidade de o feitiço de captura ter sucesso. Por padrão, durante o combate isto deixa o jogador seguro a ataques de outros rúnicos que estejam em combate com o player ao pausar o combate. Nas configurações pode-se escolher entre (A) o combate continuar sem pausa, (B) o combate pausar durante a conjuração do feitiço de captura ou (C) o combate pausar durante a conjuração de qualquer feitiço.
 
@@ -157,7 +172,7 @@ Para que o protagonista se torne um verdadeiro mago, ele precisa demonstrar um n
 - Menu de Rúnicos
 - Menu de Feitiços
 
-## Flow de Menus
+## Flow de menus
 <img src="images/Diagrama de Menus.png" width="300" Height="600">
 
 ## Controles
@@ -182,66 +197,35 @@ Estilo Fantasia e Cartoon / Anime
 
 # 10. Áudio
 
-Tipos de áudio utilizados:
-
-- música de fundo
-- efeitos sonoros
-- sons de animais
+| Áudio | Onde seria usado | Loop | Descrição |
+|-----|-----|-----|-----|
+| Música de fundo | Menus e jogo | A definir | Trilha para ambientação |
+| Efeitos sonoros | Conjuração, captura, combate e interface | Não | Feedback das ações |
+| Sons dos rúnicos | Encontros e interações | Não | Vocalizações e sons de criaturas |
 
 ---
 
 # 11. Animação
 
-- Animação de Andar
-- Animação de Correr
-- Animação de Pulo
-- Animação de Conjuração
-- Animação de Desvio
-- Animação de Dano
-- Animação de Rúnicos
+| Animação | Onde é usada | Loop | Descrição |
+|-----|-----|-----|-----|
+| Andar e correr | Personagem do jogador | Sim | Locomoção no cenário |
+| Conjuração | Personagem do jogador | Não | Ação durante o uso de feitiços |
 
 ---
 
 # 12. Arquitetura de Software
 
-A arquitetura segue o princípio de responsabilidade única (SRP), com scripts 
-organizados em camadas: Input/Controle (PlayerController, CameraController), 
-Coordenação de sistemas (CastingGameScript como coordinator central do minigame), 
-Dados (ScriptableObjects como TargetMapAsset para dados pré-gerados e imutáveis 
-em runtime), e UI/Feedback (FeedbackUI, ComboCounter, CastingPercentageCounterScript). 
-O sistema de spawn do minigame usa o padrão Strategy, com duas implementações 
-intercambiáveis (TargetSpawner aleatório e TargetMapPlayer baseado em mapa). 
-A comunicação entre componentes ocorre via chamadas diretas ao coordinator, 
-mantendo os subsistemas desacoplados entre si.
+O código está organizado em sistemas que trabalham juntos na cena:
 
-Para o comportamento dos rúnicos, está planejada a implementação de Máquinas de 
-Estado Finito (FSM), com estados como Patrulha, Perseguição, Ataque e Fuga. 
-Cada rúnico compartilhará a mesma estrutura de FSM, variando parâmetros individuais 
-(raio de visão, agressividade, velocidade, limiar de HP para fuga) e podendo ter 
-comportamentos de ataque específicos dentro do estado Ataque, permitindo escalar os 
-12 tipos de rúnicos sem reescrever a lógica de decisão para cada um. Caso o escopo 
-de comportamentos cresça, a FSM pode ser evoluída para Behavior Trees.
+- **Jogador e câmera:** `PlayerController` e `CameraController` tratam movimentação, estados de conjuração e câmera.
+- **Feitiços e minigame:** `SpellcastingCoordinator`, `ChannelingGameCoordinator` e `TargetMapPlayer` coordenam a conjuração e os mapas de alvos. Os mapas e dados de feitiço são assets do Unity.
+- **Rúnicos:** `Runic` mantém estado e dados da instância; componentes como `RunicMovement`, `RunicCombat`, `RunicSenses` e `RunicWildAI` implementam responsabilidades de movimento, combate, percepção e comportamento. `RunicSpecies`, elementos e habilidades fornecem dados reutilizáveis.
+- **Coleção e persistência:** `RunicStorageManager` é a fonte de estado em runtime para grupo e armazenamento. `SaveManager` serializa e carrega arquivos JSON locais, incluindo dados do jogador, rúnicos, feitiços, eventos, respawn e aparições do mundo.
+- **Fluxo de jogo e tutorial:** `GameFlowManager`, `SceneChanger` e o sistema de eventos (`EventDirector`, `GameEvent`) organizam carregamento de cenas e sequências guiadas.
+- **Interface:** menus, HUD e componentes de feedback apresentam o estado dos sistemas ao jogador.
 
-Com a evolução do protótipo, os scripts que antes representavam separadamente o 
-comportamento de inimigo (EnemyScript) e o de entidade seguidora (TargetFollowerBehavior) 
-foram unificados em um único componente, Runic, controlado por uma enum de estado 
-(RunicState: Wild, Tamed, Dead). Essa unificação reflete a natureza do próprio 
-sistema: um rúnico selvagem e um rúnico aliado são a mesma entidade em estágios 
-diferentes de uma mesma relação com o jogador, então não fazia sentido mantê-los 
-como classes separadas que duplicavam lógica de captura, corrente e dano. A 
-ramificação de comportamento (perseguir vs. seguir, capturável vs. não) agora 
-acontece dentro do próprio Update() do Runic, checando o estado atual — o que exige 
-atenção redobrada ao valor padrão da enum (ver Seção 17) para evitar comportamento 
-silenciosamente incorreto.
-
-Iniciou-se também a primeira camada de persistência do projeto, via SaveManager 
-(singleton com DontDestroyOnLoad) serializando dados de rúnicos capturados 
-(RunicSaveData, agrupados em party e boxStorage dentro de SaveDataContainer) para 
-JSON local em Application.persistentDataPath. O fluxo de Runic.Capture() converte 
-a instância ativa em cena para essa estrutura de dados, carrega o save existente, 
-adiciona à party (limite de 6) ou à boxStorage, e regrava o arquivo — fechando o 
-ciclo entre a spell de captura (CaptureSpell) e o armazenamento persistente 
-de rúnicos.
+Os comportamentos dos rúnicos usam estados e parâmetros configuráveis para representar situações como exploração, investigação, combate, perseguição e fuga. A arquitetura continua em evolução; esta seção descreve a organização atual, não uma garantia de que todos os subsistemas estejam finalizados ou balanceados.
 
 ---
 
@@ -260,17 +244,28 @@ de rúnicos.
 
 ## Playtests
 
-Playtests com usuários serão iniciados a partir de Julho/Agosto, após a implementação
-dos sistemas de captura e combate. Um protótipo será compartilhado com os 4 colegas, com foco em validar:
+O playtest aconteceu em 26/10/2026, na faculdade, em um notebook pessoal, com 7 participantes: 4 colegas de turma e 3 pessoas de fora da faculdade. Cada participante jogou por cerca de 5 a 10 minutos. A versão testada era anterior à demo atual: apenas o início do tutorial estava presente e ainda não funcionava como tutorial jogável. O menu **Novo Jogo** mostrava principalmente o visual do jogo, enquanto as mecânicas eram experimentadas separadamente nas salas de teste. Antes de jogar, os participantes receberam explicações sobre os comandos e a magia.
 
-- Se o minigame de captura baseado em ritmo é intuitivo sem tutorial longo
-  (hipótese: taxa de erro deve cair visivelmente após 2-3 tentativas de captura)
-- Se a captura por habilidade é percebida como mais satisfatória do que captura
-  por chance aleatória (hipótese principal do design)
+Por isso, os resultados abaixo descrevem a recepção das mecânicas e do visual naquela versão, não a usabilidade do tutorial atual.
 
-O feedback será coletado por observação direta e questionário curto pós-sessão.
-Caso a premissa rítmica não seja validada, o sistema será ajustado para reduzir
-a complexidade do timing ou introduzir assists progressivos.
+| Data | Participantes | Principais problemas observados |
+|-----|-----|-----|
+| 26/10/2026 | 7 | Virote de Fogo considerado rápido/difícil (5 relatos); falta de tutorial mencionada por 2 participantes; retorno ao menu impedia iniciar outro jogo (7 relatos); save/load carregava em local incorreto (1 relato); era possível pular na área de morte (1 relato). |
+
+### Principais resultados
+
+- **Visual:** todos os 7 participantes deram nota 5/5 para o visual.
+- **Interesse nas mecânicas:** todos os 7 deram nota 5/5 para as mecânicas.
+- **Diversão:** 6 participantes deram nota 5/5 e 1 deu nota 4/5.
+- **Virote de Fogo:** o ritmo foi apontado como acelerado; 5 participantes foram registrados com dificuldade nesse feitiço.
+- **Tutorial:** 2 participantes apontaram falta de instrução e confusão sobre como jogar. Como os comandos foram explicados antes e o tutorial ainda não funcionava, a sessão não permite avaliar se o tutorial atual ensina as mecânicas adequadamente.
+- **Combate com aliado:** a observação registrou interesse dos participantes em lutar ao lado de um rúnico; não houve comparação controlada com combate sem aliado.
+
+### Melhorias priorizadas após a sessão
+
+- Ajustar a dificuldade/velocidade do Virote de Fogo.
+- Corrigir os problemas de save/load e de retorno ao menu para iniciar outro jogo.
+- Concluir o tutorial para apresentar as mecânicas dentro do jogo.
 
 ---
 # 14. Cronograma
@@ -282,7 +277,6 @@ a complexidade do timing ou introduzir assists progressivos.
 - Criar sistema de feitiços
 - Aplicar audio ao jogo
 - Criar mapa
-- Criar rúnicos raros
 
 ---
 # 15. Riscos do Projeto
@@ -291,15 +285,18 @@ a complexidade do timing ou introduzir assists progressivos.
 |-----|-----|-----|
 | performance baixa | experiência ruim | otimizar ou separar o mapa em áreas separadas |
 | choque entre o estilo visual dos rúnicos e o mundo ou personagem jogável | quebra de imersão | adaptar o estilo dos rúnicos para uma mesclagem de fantasia e estilo anime |
+| Faltar tempo | Necessidade de cortar conteúdo planejado | Simplificar o visual para dar mais tempo às mecânicas |
 
 ---
 
 # 16. Limitações Conhecidas
 
-Por mais que seja tentador, algumas adições não poderão ser implementadas:
+Por mais que deseje fazer um jogo mais complexo e completo, algumas adições não poderão ser implementadas por falta de tempo:
 - sistema de árvore de habilidades
 - dungeons com puzzles
 - quests e NPCs
+- mundo aberto amplo
+- montaria
 
 ---
 
@@ -313,12 +310,14 @@ Registro de mudanças relevantes durante o projeto.
 | abril | adicionar dash | melhorar mobilidade |
 | maio | adicionar sistema de zoom | melhora precisão para conjuração e dar comandos a rúnicos aliados |
 | junho | trocar mapas dos minigames de arquivos json para ScriptableObject do Unity | facilita e deixa mais flexível a adição e edição de mapas |
-| junho | por padrão, o player se torna seguro a ataques de rúnicos durante a conjuração do feitiço de captura, com o combate sendo pausando durante a conjuração, mas haverá a opção de que o combate não seja pausado ou seja pausado durante a conjuração de qualquer feitiço | mantém um nível de dificuldade e necessidade de uso estratégico do feitiço de captura durante combate com múltiplos inimigos, mas ainda mantém a opção de uma experiência mais casual e acessível |
+| junho | pausar os rúnicos durante a canalização do jogador | evita que a captura seja interrompida por ataques enquanto o jogador executa o desafio rítmico |
 | junho | definida FSM como padrão para comportamento de rúnicos | permite escalar os 12+ tipos de rúnicos com parâmetros variáveis sem duplicar lógica de decisão |
-| agosto | unificar scripts de comportamento de criaturas em um só script com diferentes estados de comportamento | Elimina duplicação de lógica entre comportamento selvagem/aliado; um rúnico muda de papel sem trocar de componente |
-| agosto | implementado sistema de save via SaveManager singleton + JSON local, com party e boxStorage | Primeira peça funcional de persistência; necessário pra fechar o loop de captura |
-| agosto |	enum RunicState com default Wild faz TameAI() nunca executar se o valor não for setado manualmente no Inspector | Comportamento silencioso — sem erro, sem log; corrigido adicionando log defensivo no Start() quando NavMeshAgent está ausente |
-| setembro | criado RunicStorageManager como fonte única de verdade para o time/box em runtime, desacoplado do SaveManager | Capture() estava gravando no disco imediatamente a cada captura, ignorando o fluxo de slots de save; agora captura só atualiza memória, e persistência ocorre apenas quando o jogador salva explicitamente |
+| agosto | consolidar estado e dados da criatura em `Runic`, mantendo movimento, combate, percepção e comportamento em componentes especializados | permitir que uma instância de rúnico transite entre estados sem duplicar seus dados e responsabilidades |
+| agosto | implementar persistência local em JSON e gerenciamento de rúnicos capturados | fechar o ciclo de captura e permitir retomar a coleção entre sessões |
+| agosto | registrar e corrigir uma configuração inválida de estado/AI de rúnico detectada durante testes | evitar que componentes ou referências ausentes deixem o comportamento da criatura inativo sem diagnóstico |
+| setembro | criar `RunicStorageManager` como fonte de verdade de grupo e armazenamento em runtime, separada do `SaveManager` | manter alterações de coleção em memória até o jogador salvar explicitamente |
+| outubro | substituir o sistema de cameras pelo sistema de cinemachines do Unity | isto permite transição suave entre pontos de vista, dando abertura para um sistema de cinemática versátil |
+| novembro | delimitar a entrega do TCC à demo jogável com tutorial e deixar áudio e expansão de conteúdo para uma etapa futura | concluir e validar um recorte demonstrável dentro do prazo de entrega |
 
 ---
 
@@ -335,4 +334,4 @@ Liste assets externos utilizados.
 ---
 
 # 19. Reflexão Final
-O jogo não foi finalizado ainda
+Muito pôde ser aprendido ao longo da produção deste projeto. Foi uma experiência nova e divertida que da uma grande sensação criativa de liberdade e expressão. Houveram muitas dificuldades, incluindo aprender a usar Unity e Blender para a criação do jogo e modelagem de assets 3D. Em certo momento notei que a ideia era consideravelmente mais ambiciosa do que talvez fosse sensato, ainda assim, pode-se dizer que houve valor no desafio e está decidido que o projeto continuará anvançando mesmo após a entrega.

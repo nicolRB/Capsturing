@@ -66,6 +66,13 @@ public class RunicStorageManager : MonoBehaviour
         return species != null ? species.SpeciesIcon : null;
     }
 
+    public bool TryGetSpeciesColor(RunicSaveData runicData, out Color speciesColor)
+    {
+        RunicSpecies species = GetSpeciesForSaveData(runicData);
+        speciesColor = species != null ? species.SpeciesColor : Color.white;
+        return species != null;
+    }
+
     public GameObject GetRunicModel(RunicSaveData runicData)
     {
         if (runicData == null)
@@ -126,6 +133,13 @@ public class RunicStorageManager : MonoBehaviour
     public bool IsRunicInParty(string runicId)
     {
         return partyIds.Contains(runicId);
+    }
+
+    public bool IsRunicSummoned(string runicId)
+    {
+        return PlayerController.Instance != null 
+            && PlayerController.Instance.SummonedRunic != null
+            && PlayerController.Instance.SummonedRunic.RunicInstanceId == runicId;
     }
 
     public int GetPartySlotIndex(string runicId)
@@ -212,6 +226,12 @@ public class RunicStorageManager : MonoBehaviour
         return result;
     }
 
+    public bool IsRunicDowned(string runicId)
+    {
+        RunicSaveData runicData = GetRunicById(runicId);
+        return runicData != null && runicData.currentHP <= 0;
+    }
+
     // ============================================================
     // SAVE / LOAD
     // ============================================================
@@ -267,6 +287,21 @@ public class RunicStorageManager : MonoBehaviour
 
         RunicSaveData updatedData = runic.ExportToSaveData();
         updatedData.runicInstanceId = runic.RunicInstanceId;
+        boxStorage[index] = updatedData;
+        NotifyStorageChanged();
+        return true;
+    }
+
+    public bool UpdateRunicInBox(RunicSaveData updatedData)
+    {
+        if (updatedData == null || string.IsNullOrEmpty(updatedData.runicInstanceId))
+            return false;
+
+        int index = boxStorage.FindIndex(data =>
+            data != null && data.runicInstanceId == updatedData.runicInstanceId);
+        if (index < 0)
+            return false;
+
         boxStorage[index] = updatedData;
         NotifyStorageChanged();
         return true;
@@ -415,11 +450,366 @@ public class RunicStorageManager : MonoBehaviour
     }
 
     // ============================================================
-    // SAVE DATA CONVERSION
+    // HEALING
     // ============================================================
 
-    public void CreateRunicFromSaveData(RunicSaveData saveData)
+    public void HealReviveRunic(int boxIndex)
     {
-        
+        RunicSaveData runicData = boxStorage[boxIndex];
+        if (runicData != null)
+        {
+            runicData.currentHP = runicData.maxHP;
+            boxStorage[boxIndex] = runicData;
+            string runicId = runicData.runicInstanceId;
+            if (IsRunicSummoned(runicId) && PlayerController.Instance.SummonedRunic != null)
+            {
+                PlayerController.Instance.SummonedRunic.RestoreHP();
+            }
+        }
+    }
+
+    public void HealRunic(int boxIndex)
+    {
+        RunicSaveData runicData = boxStorage[boxIndex];
+        if (runicData != null && runicData.currentHP > 0)
+        {
+            runicData.currentHP = runicData.maxHP;
+            boxStorage[boxIndex] = runicData;
+            string runicId = runicData.runicInstanceId;
+            if (IsRunicSummoned(runicId) && PlayerController.Instance.SummonedRunic != null)
+            {
+                PlayerController.Instance.SummonedRunic.RestoreHP();
+            }
+        }
+    }
+
+    public void HealRunic(int healAmount, int boxIndex)
+    {
+        RunicSaveData runicData = boxStorage[boxIndex];
+        if (runicData != null && runicData.currentHP > 0)
+        {
+            runicData.currentHP = Mathf.Min(runicData.currentHP + healAmount, runicData.maxHP);
+            boxStorage[boxIndex] = runicData;
+            string runicId = runicData.runicInstanceId;
+            if (IsRunicSummoned(runicId) && PlayerController.Instance.SummonedRunic != null)
+            {
+                PlayerController.Instance.SummonedRunic.Heal(healAmount);
+            }
+        }
+    }
+
+    public void HealRunic(float healPercent, int boxIndex)
+    {
+        RunicSaveData runicData = boxStorage[boxIndex];
+        if (runicData != null && runicData.currentHP > 0)
+        {
+            int healAmount = (int)(runicData.maxHP * healPercent);
+            runicData.currentHP = Mathf.Min(runicData.currentHP + healAmount, runicData.maxHP);
+            boxStorage[boxIndex] = runicData;
+            string runicId = runicData.runicInstanceId;
+            if (IsRunicSummoned(runicId) && PlayerController.Instance.SummonedRunic != null)
+            {
+                PlayerController.Instance.SummonedRunic.Heal(healAmount);
+            }
+        }
+    }
+
+    public void ReviveRunic(int boxIndex)
+    {
+        RunicSaveData runicData = boxStorage[boxIndex];
+        if (runicData != null && runicData.currentHP <= 0)
+        {
+            runicData.currentHP = 1;
+            boxStorage[boxIndex] = runicData;
+        }
+    }
+
+    public void ReviveRunic(int healthAmount, int boxIndex)
+    {
+        RunicSaveData runicData = boxStorage[boxIndex];
+        if (runicData != null && runicData.currentHP <= 0)
+        {
+            runicData.currentHP = Mathf.Min(runicData.maxHP, healthAmount);
+            boxStorage[boxIndex] = runicData;
+        }
+    }
+
+    public void ReviveRunic(float healthPercent, int boxIndex)
+    {
+        RunicSaveData runicData = boxStorage[boxIndex];
+        if (runicData != null && runicData.currentHP <= 0)
+        {
+            runicData.currentHP = (int)(runicData.maxHP * healthPercent);
+            boxStorage[boxIndex] = runicData;
+        }
+    }
+
+    public void FullReviveRunic(int boxIndex)
+    {
+        RunicSaveData runicData = boxStorage[boxIndex];
+        if (runicData != null && runicData.currentHP <= 0)
+        {
+            runicData.currentHP = runicData.maxHP;
+            boxStorage[boxIndex] = runicData;
+        }
+    }
+
+    // ============================================================
+    // HEALING - SUMMONED RUNIC
+    // ============================================================
+
+    public void HealSummonedRunic()
+    {
+        if (PlayerController.Instance != null && PlayerController.Instance.SummonedRunic != null)
+        {
+            Runic summonedRunic = PlayerController.Instance.SummonedRunic;
+            int boxIndex = GetBoxSlotIndex(summonedRunic.RunicInstanceId);
+            summonedRunic.RestoreHP();
+            if (boxIndex >= 0)
+            {
+                HealRunic(boxIndex);
+                UpdateRunicInBox(summonedRunic);
+            }
+        }
+    }
+
+    public void HealSummonedRunic(int healAmount)
+    {
+        if (PlayerController.Instance != null && PlayerController.Instance.SummonedRunic != null)
+        {
+            Runic summonedRunic = PlayerController.Instance.SummonedRunic;
+            int boxIndex = GetBoxSlotIndex(summonedRunic.RunicInstanceId);
+            summonedRunic.RestoreHP();
+            if (boxIndex >= 0)
+            {
+                HealRunic(healAmount, boxIndex);
+                UpdateRunicInBox(summonedRunic);
+            }
+        }
+    }
+
+    public void HealSummonedRunic(float healPercent)
+    {
+        if (PlayerController.Instance != null && PlayerController.Instance.SummonedRunic != null)
+        {
+            Runic summonedRunic = PlayerController.Instance.SummonedRunic;
+            int boxIndex = GetBoxSlotIndex(summonedRunic.RunicInstanceId);
+            int healAmount = (int)(summonedRunic.MaxHP * healPercent);
+            summonedRunic.Heal(healAmount);
+            if (boxIndex >= 0)
+            {
+                HealRunic(healAmount, boxIndex);
+                UpdateRunicInBox(summonedRunic);
+            }
+        }
+    }
+
+    // ============================================================
+    // HEALING - BOX
+    // ============================================================
+
+    public void HealReviveAllRunics()
+    {
+        for (int i = 0; i < boxStorage.Count; i++)
+        {
+            RunicSaveData runicData = boxStorage[i];
+            if (runicData != null)
+            {
+                HealReviveRunic(i);
+            }
+        }
+    }
+
+    public void HealAllRunics()
+    {
+        for (int i = 0; i < boxStorage.Count; i++)
+        {
+            RunicSaveData runicData = boxStorage[i];
+            if (runicData != null && runicData.currentHP > 0)
+            {
+                HealRunic(i);
+            }
+        }
+    }
+
+    public void HealAllRunics(int healAmount)
+    {
+        for (int i = 0; i < boxStorage.Count; i++)
+        {
+            RunicSaveData runicData = boxStorage[i];
+            if (runicData != null && runicData.currentHP > 0)
+            {
+                HealRunic(healAmount, i);
+            }
+        }
+    }
+
+    public void HealAllRunics(float healPercent)
+    {
+        for (int i = 0; i < boxStorage.Count; i++)
+        {
+            RunicSaveData runicData = boxStorage[i];
+            if (runicData != null && runicData.currentHP > 0)
+            {
+                HealRunic(healPercent, i);
+            }
+        }
+    }
+
+    public void ReviveAllRunics()
+    {
+        for (int i = 0; i < boxStorage.Count; i++)
+        {
+            RunicSaveData runicData = boxStorage[i];
+            if (runicData != null && runicData.currentHP <= 0)
+            {
+                ReviveRunic(i);
+            }
+        }
+    }
+
+    public void ReviveAllRunics(float healthPercent)
+    {
+        for (int i = 0; i < boxStorage.Count; i++)
+        {
+            RunicSaveData runicData = boxStorage[i];
+            if (runicData != null && runicData.currentHP <= 0)
+            {
+                ReviveRunic(healthPercent, i);
+            }
+        }
+    }
+
+    public void ReviveAllRunics(int healthAmount)
+    {
+        for (int i = 0; i < boxStorage.Count; i++)
+        {
+            RunicSaveData runicData = boxStorage[i];
+            if (runicData != null && runicData.currentHP <= 0)
+            {
+                ReviveRunic(healthAmount, i);
+            }
+        }
+    }
+
+    public void FullReviveAllRunics()
+    {
+        for (int i = 0; i < boxStorage.Count; i++)
+        {
+            RunicSaveData runicData = boxStorage[i];
+            if (runicData != null && runicData.currentHP <= 0)
+            {
+                FullReviveRunic(i);
+            }
+        }
+    }
+
+    // ============================================================
+    // HEALING - Party
+    // ============================================================
+
+    public void HealReviveParty()
+    {
+        for (int i = 0; i < partyIds.Count; i++)
+        {
+            string runicId = partyIds[i];
+            if (string.IsNullOrEmpty(runicId)) continue;
+
+            RunicSaveData runicData = GetRunicById(runicId);
+            if (runicData != null)
+            {
+                HealReviveRunic(i);
+            }
+        }
+    }
+
+    public void HealParty()
+    {
+        for (int i = 0; i < partyIds.Count; i++)
+        {
+            string runicId = partyIds[i];
+            if (string.IsNullOrEmpty(runicId)) continue;
+
+            RunicSaveData runicData = GetRunicById(runicId);
+            if (runicData != null && runicData.currentHP > 0)
+            {
+                HealRunic(runicData.maxHP, i);
+            }
+        }
+    }
+
+    public void HealParty(int healAmount)
+    {
+        for (int i = 0; i < partyIds.Count; i++)
+        {
+            string runicId = partyIds[i];
+            if (string.IsNullOrEmpty(runicId)) continue;
+
+            RunicSaveData runicData = GetRunicById(runicId);
+            if (runicData != null && runicData.currentHP > 0)
+            {
+                HealRunic(healAmount, i);
+            }
+        }
+    }
+
+    public void HealParty(float healPercent)
+    {
+        for (int i = 0; i < partyIds.Count; i++)
+        {
+            string runicId = partyIds[i];
+            if (string.IsNullOrEmpty(runicId)) continue;
+
+            RunicSaveData runicData = GetRunicById(runicId);
+            if (runicData != null && runicData.currentHP > 0)
+            {
+                HealRunic(healPercent, i);
+            }
+        }
+    }
+
+    public void ReviveParty()
+    {
+        for (int i = 0; i < partyIds.Count; i++)
+        {
+            string runicId = partyIds[i];
+            if (string.IsNullOrEmpty(runicId)) continue;
+
+            RunicSaveData runicData = GetRunicById(runicId);
+            if (runicData != null && runicData.currentHP <= 0)
+            {
+                ReviveRunic(i);
+            }
+        }
+    }
+
+    public void ReviveParty(float healthPercent)
+    {
+        for (int i = 0; i < partyIds.Count; i++)
+        {
+            string runicId = partyIds[i];
+            if (string.IsNullOrEmpty(runicId)) continue;
+
+            RunicSaveData runicData = GetRunicById(runicId);
+            if (runicData != null && runicData.currentHP <= 0)
+            {
+                ReviveRunic(healthPercent, i);
+            }
+        }
+    }
+
+    public void ReviveParty(int healthAmount)
+    {
+        for (int i = 0; i < partyIds.Count; i++)
+        {
+            string runicId = partyIds[i];
+            if (string.IsNullOrEmpty(runicId)) continue;
+
+            RunicSaveData runicData = GetRunicById(runicId);
+            if (runicData != null && runicData.currentHP <= 0)
+            {
+                ReviveRunic(healthAmount, i);
+            }
+        }
     }
 }

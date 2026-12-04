@@ -84,6 +84,12 @@ public class PointTargetScript : MonoBehaviour
             missingRequiredReference = true;
         }
 
+        if (GameFlowManager.Instance == null)
+        {
+            Debug.LogWarning("Point Target Script: Game Flow Manager missing.", this);
+            missingRequiredReference = true;
+        }
+
         if (missingRequiredReference)
         {
             enabled = false;
@@ -112,7 +118,9 @@ public class PointTargetScript : MonoBehaviour
 
     void Update()
     {
-        if (GameFlowManager.Instance == null) return;
+        if (GameFlowManager.Instance == null)
+            return;
+
         if (Mouse.current == null || Keyboard.current == null || GameFlowManager.Instance.IsGamePaused)
             return;
 

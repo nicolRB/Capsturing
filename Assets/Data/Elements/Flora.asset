@@ -17,6 +17,7 @@ MonoBehaviour:
   elementColor: {r: 0.21324298, g: 0.7584905, b: 0.10160911, a: 1}
   elementVulnerabilities:
   - {fileID: 11400000, guid: 88c4aa8362db76a488f5461940776b06, type: 2}
+  - {fileID: 11400000, guid: 017bd3300eee90642ac62a1aabccb535, type: 2}
   vulnerabilityMultiplier: 2
   elementResistances: []
   resistanceMultiplier: 0.5

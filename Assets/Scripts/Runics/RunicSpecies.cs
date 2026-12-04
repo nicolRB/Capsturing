@@ -14,6 +14,9 @@ public class RunicSpecies : ScriptableObject
     [Header("Visuals")]
     [SerializeField] private Sprite speciesIcon;
 
+    // used as background color for the species icon in the UI
+    [SerializeField] private Color speciesColor = Color.white;
+
     [Tooltip("Models available when instantiating this species.")]
     [SerializeField] private List<GameObject> speciesModels;
 
@@ -26,15 +29,15 @@ public class RunicSpecies : ScriptableObject
 
     [Header("Base Stats")]
     [SerializeField] private int baseHP;
-    [SerializeField] private float baseAttack;
-    [SerializeField] private float baseDefense;
+    [SerializeField] private int baseAttack;
+    [SerializeField] private int baseDefense;
+    [SerializeField] private int baseMagic;
+    [SerializeField] private int baseMagicDefense;
     [SerializeField] private float baseWeight = 1;
     [SerializeField] private float baseKnockbackResistance;
     [SerializeField] private float baseSpeed;
     [SerializeField] private float baseWalkSpeed;
     [SerializeField] private float baseSprintSpeed;
-    [SerializeField] private float baseMagic;
-    [SerializeField] private float baseMagicDefense;
     [SerializeField] private float recovery = 2;
     [SerializeField] private float specialRecovery = 10;
     [SerializeField] private float aggression = 0.5f;
@@ -60,17 +63,18 @@ public class RunicSpecies : ScriptableObject
     public string SpeciesId => speciesId;
     public string Description => description;
     public Sprite SpeciesIcon => speciesIcon;
+    public Color SpeciesColor => speciesColor;
     public List<GameObject> SpeciesModels => speciesModels;
     public int BaseHP => baseHP;
-    public float BaseAttack => baseAttack;
-    public float BaseDefense => baseDefense;
+    public int BaseAttack => baseAttack;
+    public int BaseDefense => baseDefense;
+    public int BaseMagic => baseMagic;
+    public int BaseMagicDefense => baseMagicDefense;
     public float BaseWeight => baseWeight;
     public float BaseKnockbackResistance => baseKnockbackResistance;
     public float BaseSpeed => baseSpeed;
     public float BaseWalkSpeed => baseWalkSpeed;
     public float BaseSprintSpeed => baseSprintSpeed;
-    public float BaseMagic => baseMagic;
-    public float BaseMagicDefense => baseMagicDefense;
     public float Recovery => recovery;
     public float SpecialRecovery => specialRecovery;
     public float Aggression => aggression;

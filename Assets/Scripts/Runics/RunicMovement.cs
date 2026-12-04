@@ -115,7 +115,7 @@ public class RunicMovement : MonoBehaviour
         bool interactableActive = runic.PlayerInteraction != null && runic.PlayerInteraction.InteractableTarget != null;
 
         bool isNotCastingOrChanneling = PlayerController.Instance.CastingState != CastState.Channeling 
-                                && PlayerController.Instance.CastingState != CastState.Casting;
+            && PlayerController.Instance.CastingState != CastState.Casting;
 
         if (!interactableActive && Keyboard.current.fKey.wasPressedThisFrame 
             && !runic.Pointer.FollowPoint && isNotCastingOrChanneling)
@@ -478,20 +478,24 @@ public class RunicMovement : MonoBehaviour
 
     private void RecoverStuckRunic()
     {
-        Debug.LogWarning($"{gameObject.name} ficou preso fora da NavMesh! Resgatando...", this);
+        Debug.LogWarning($"{gameObject.name} is stuck outside the NavMesh! Rescuing...", this);
 
         Vector3 safePosition = transform.position;
 
-        // If there is a player, rescue it near the player.
-        if (runic != null && PlayerController.Instance != null)
+        // If there is a player and the runic is tamed, rescue it near the player.
+        if (runic != null && runic.IsTamed() && PlayerController.Instance != null)
         {
-            safePosition = PlayerController.Instance.transform.position;
+            Vector3 playerPos = PlayerController.Instance.transform.position;
+            Vector3 directionToPlayer = (playerPos - transform.position).normalized;
+            safePosition = playerPos - directionToPlayer * 2f; // 2 units behind the player
         }
-
-        // Validates the secure position in NavMesh.
-        if (NavMesh.SamplePosition(safePosition, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+        else
         {
-            safePosition = hit.position;
+            // If no player is present, try to find a nearby NavMesh position.
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+            {
+                safePosition = hit.position;
+            }
         }
 
         transform.position = safePosition;
@@ -600,6 +604,47 @@ public class RunicMovement : MonoBehaviour
                                 destination = hit.position;
                                 break;
                             }
+                        }
+                    }
+                }
+                
+                runicCombat.SetMovementTimer(1.25f);
+
+                break;
+
+            case CombatStyle.Regal:
+                float regalApproachDist = 8f; 
+                float minRegalWalkDist = 2f;
+                float maxRegalWalkDist = 4f;
+                float regalApproachAngle = 45f;
+                float regalCircleAngle = 50f;
+
+                SetMovementSpeed(walkSpeed);
+
+                if (agent != null && agent.enabled && agent.isOnNavMesh)
+                {
+                    NavMeshPath path = new NavMeshPath();
+                    for (int attempt = 0; attempt < 12; attempt++)
+                    {
+                        float walkDist = Random.Range(minRegalWalkDist, maxRegalWalkDist);
+                        
+                        float circleSide = Random.value < 0.5f ? -1f : 1f;
+
+                        float walkAngle = dist < regalApproachDist 
+                            ? 80 * circleSide + Random.Range(-regalCircleAngle/2, regalCircleAngle/2)
+                            : Random.Range(-regalApproachAngle/2, regalApproachAngle/2);
+
+                        Vector3 circleOffset = Quaternion.Euler(0f, walkAngle, 0f) 
+                            * directionToTarget.normalized * walkDist;
+                        Vector3 candidate = currentPos + circleOffset;
+
+                        if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, agent.areaMask))
+                            continue;
+
+                        if (agent.CalculatePath(hit.position, path) && path.status == NavMeshPathStatus.PathComplete)
+                        {
+                            destination = hit.position;
+                            break;
                         }
                     }
                 }

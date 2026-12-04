@@ -113,7 +113,7 @@ NavMeshAgent:
   m_AutoBraking: 1
   m_AutoRepath: 1
   m_Height: 1.31
-  m_BaseOffset: 0.45
+  m_BaseOffset: 0.35
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
 --- !u!114 &7213986692502631781
@@ -141,17 +141,18 @@ MonoBehaviour:
   maxHP: 10
   attack: 1
   defense: 1
+  magic: 1
+  magicDefense: 1
   weight: 0
   knockbackResistance: 0
   knockbackUpwardBias: 0.75
   speed: 1
   walkSpeed: 0
   sprintSpeed: 0
-  magic: 1
-  magicDefense: 1
   elements: []
   basicSkills: []
   skills: []
+  applySpeciesStatsStart: 0
   uniqueSpritePath: 
   uniqueModelAssetPath: 
   capturable: 0
@@ -183,12 +184,10 @@ MonoBehaviour:
   damagePopupPrefab: {fileID: 2547908779233274687, guid: b3eee0c3179e16c47be287c8f4b92c2b, type: 3}
   width: 1.5
   height: 1.5
-  player: {fileID: 0}
   pointer: {fileID: 0}
   playerInteraction: {fileID: 0}
   runicDatabase: {fileID: 11400000, guid: 77fcf40784b31b84b9e46c9cdd3c1ad1, type: 2}
-  runicStorageManager: {fileID: 0}
-  hpBar: {fileID: 0}
+  hpBar: {fileID: 7497858405398965370}
   combatStyle: 0
   recovery: 2
   specialRecovery: 10
@@ -199,6 +198,10 @@ MonoBehaviour:
   allies: []
   engagedEnemies: []
   threats: []
+  onDeathEvents: []
+  onCaptureEvents: []
+  onCaptureDeathEvents: []
+  onDamageEvents: []
 --- !u!114 &3882545312803906697
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -232,6 +235,7 @@ MonoBehaviour:
     targetCollider: {fileID: 1025254177251513895}
   hurtboxes:
   - {fileID: 8235617642647328147}
+  logHitboxes: 1
 --- !u!114 &-7267939071733199455
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -286,7 +290,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 627c3a4ec9222d34aa5673b80d17239e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCore::RunicSenses
-  sightRange: 12
+  sightRange: 30
   fieldOfViewAngle: 90
   hearingRange: 6
   detectionLayer:
@@ -1013,3 +1017,14 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5797856203252152878, guid: 69d55d71f76744a44b4de0420bffa341, type: 3}
   m_PrefabInstance: {fileID: 8109396515000288637}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7497858405398965370 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1767631331746474247, guid: 69d55d71f76744a44b4de0420bffa341, type: 3}
+  m_PrefabInstance: {fileID: 8109396515000288637}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11710f3f97db1c44fad03342a2b270e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'

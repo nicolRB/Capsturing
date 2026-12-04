@@ -7,6 +7,7 @@ public enum GameStateType
     PausedByMenu,
     PausedByCinematic,
     PausedByTutorial,
+    GameOver,
     Loading
 }
 
@@ -22,16 +23,26 @@ public class GameFlowManager : MonoBehaviour
 
     public bool IsGamePaused => isGamePaused;
     public bool CanOpenMenu => canOpenMenu;
+    public GameStateType CurrentState => currentState;
 
     void Awake()
     {
         if (Instance != null && Instance != this)
         {
             Debug.LogWarning($"GameFlowManager duplicated in '{name}'. Keeping '{Instance.name}'.", this);
+            Instance.SetState(currentState);
+            gameObject.SetActive(false);
+            Destroy(gameObject);
             return;
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 
     void Start()
@@ -76,7 +87,15 @@ public class GameFlowManager : MonoBehaviour
                 isGamePaused = true;
                 canOpenMenu = false; // Prevents opening the pause menu on top of the tutorial.
                 Cursor.visible = true;
-                Cursor.lockState = CursorLockMode.None; // Release the cursor to click the "I understand" button.
+                Cursor.lockState = CursorLockMode.None; // Release the cursor to click the "Ok" button.
+                break;
+
+            case GameStateType.GameOver:
+                Time.timeScale = 1f;
+                isGamePaused = true;
+                canOpenMenu = false;
+                Cursor.visible = true;
+                Cursor.lockState = CursorLockMode.None;
                 break;
 
             case GameStateType.Loading:

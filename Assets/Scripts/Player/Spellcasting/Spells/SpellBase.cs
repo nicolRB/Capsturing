@@ -12,7 +12,11 @@ public abstract class SpellBase : MonoBehaviour
     [SerializeField] private SpellType spellType;
     [SerializeField] private TargetMapAsset spellMap;
     [SerializeField] private Sprite spellIcon;
+    [SerializeField] private AudioClip conjureSound;
+    [SerializeField] private AudioClip castSound;
 
+    public float CooldownRemaining { get; private set; }
+    public bool IsReady => CooldownRemaining <= 0f;
     public string SpellName => spellName;
     public string SpellId => spellId;
     public string Description => description;
@@ -20,6 +24,28 @@ public abstract class SpellBase : MonoBehaviour
     public SpellType Type => spellType;
     public TargetMapAsset SpellMap => spellMap;
     public Sprite SpellIcon => spellIcon;
+
+    public void PlayConjureSFX() => PlaySFX(conjureSound);
+    public void PlayCastSFX() => PlaySFX(castSound);
+
+    private void PlaySFX(AudioClip clip)
+    {
+        if (clip == null)
+            return;
+
+        if (SFXPlayer.Instance != null)
+            SFXPlayer.Instance.Play2DSFX(clip);
+        else
+            Debug.LogWarning($"SpellBase '{spellName}': SFXPlayer instance not found.", this);
+    }
+
+    public void StartCooldown() => CooldownRemaining = cooldownTime;
+    public void SetCooldownRemaining(float value) => CooldownRemaining = Mathf.Max(0f, value);
+    public void TickCooldown(float dt)
+    {
+        if (CooldownRemaining > 0f)
+            CooldownRemaining = Mathf.Max(0f, CooldownRemaining - dt);
+    }
 
     protected void SetSpellType(SpellType type)
     {
@@ -45,8 +71,14 @@ public abstract class SpellBase : MonoBehaviour
     public virtual void Start()
     {
         if (spellcastingCoordinator == null) spellcastingCoordinator = FindFirstObjectByType<SpellcastingCoordinator>();
+        if (pointTarget == null && spellcastingCoordinator != null)
+            pointTarget = spellcastingCoordinator.PointTarget;
         if (pointTarget == null) pointTarget = FindFirstObjectByType<PointTargetScript>();
-        if (percentageCounter == null) percentageCounter = FindFirstObjectByType<ChannelingPercentageCounterScript>();
+
+        if (percentageCounter == null && spellcastingCoordinator != null)
+            percentageCounter = spellcastingCoordinator.PercentageCounter;
+        if (percentageCounter == null)
+            percentageCounter = FindFirstObjectByType<ChannelingPercentageCounterScript>();
     }
 
     protected float ComputeChannelScore(ChannelingGameCoordinator.ChannelingResult result)

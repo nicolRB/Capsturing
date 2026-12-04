@@ -30,6 +30,38 @@ public class MainMenu : MonoBehaviour
             && SaveManager.Instance.GetMostRecentSaveFile() != null;
     }
 
+    public void NewGame()
+    {
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.BeginNewGame();
+
+        if (RunicSpawnCoordinator.Instance != null)
+            RunicSpawnCoordinator.Instance.ResetSpawnCounts();
+
+        if (WorldTimer.Instance != null)
+            WorldTimer.Instance.ResetForNewGame();
+
+        if (RunicStorageManager.Instance != null)
+            RunicStorageManager.Instance.ClearAllRunics();
+
+        GameObject[] userObjects = GameObject.FindGameObjectsWithTag("User");
+        foreach (GameObject user in userObjects)
+        {
+            Destroy(user);
+        }
+
+        if (EventDirector.Instance != null)
+        {
+            EventDirector.Instance.ResetAllEventCounts();
+        }
+        else
+        {
+            Debug.LogWarning("MainMenu: SaveManager instance not found. Event counts will not be reset.");
+        }
+
+        LoadScene(4);
+    }
+
     public void ContinueGame()
     {
         if (SaveManager.Instance == null)

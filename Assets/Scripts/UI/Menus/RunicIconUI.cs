@@ -27,13 +27,33 @@ public class RunicIconUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
     [Header("References")]
     [SerializeField] private GameObject frame;
     [SerializeField] private GameObject runicIconImage;
+    [SerializeField] private Image iconBackground;
+    [SerializeField] private GameObject iconOverlay;
+    [SerializeField] private Sprite downedRunicSprite;
     private RunicsMenu runicsMenuScript;
+    private Color defaultBackgroundColor;
 
     public int SlotNumber => slotNumber;
     public bool IsInParty => inParty;
     public bool IsPartySlot => partySlot;
     public float OriginalScale => originalScale;
     public float SelectedScale => selectedScale;
+
+    void Awake()
+    {
+        if (iconBackground == null)
+        {
+            Transform background = transform.Find("BackgroundMask/Background");
+            if (background == null)
+                background = transform.Find("GrayBackgroundMask/GrayBackground");
+
+            if (background != null)
+                iconBackground = background.GetComponent<Image>();
+        }
+
+        if (iconBackground != null)
+            defaultBackgroundColor = iconBackground.color;
+    }
 
     public void ConfigureSlot(int number, bool isPartySlot, RunicsMenu menu)
     {
@@ -129,6 +149,19 @@ public class RunicIconUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
             ? RunicStorageManager.Instance.GetRunicIcon(runicData)
             : null;
 
+        if (iconBackground != null)
+        {
+            if (runicData != null && RunicStorageManager.Instance != null
+                && RunicStorageManager.Instance.TryGetSpeciesColor(runicData, out Color speciesColor))
+            {
+                iconBackground.color = speciesColor;
+            }
+            else
+            {
+                iconBackground.color = defaultBackgroundColor;
+            }
+        }
+
         if (runicIcon != null)
         {
             iconImage.sprite = runicIcon;
@@ -140,6 +173,17 @@ public class RunicIconUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
             iconImage.sprite = null;
             iconImage.enabled = true;
             iconImage.color = emptyColor;
+        }
+
+        if (iconOverlay != null && runicData != null && runicData.IsDowned())
+        {
+            iconOverlay.SetActive(true);
+            Image overlayImage = iconOverlay.GetComponent<Image>();
+            overlayImage.sprite = downedRunicSprite;
+        }
+        else if (iconOverlay != null)
+        {
+            iconOverlay.SetActive(false);
         }
     }
 

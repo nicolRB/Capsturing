@@ -16,6 +16,7 @@ MonoBehaviour:
   speciesId: 1
   description: Bark-skinned mantis-like runics
   speciesIcon: {fileID: 21300000, guid: 1bb72cf0af8e3a042b2586106b8c9029, type: 3}
+  speciesColor: {r: 1, g: 1, b: 1, a: 1}
   speciesModels:
   - {fileID: 8550047943877505127, guid: 5ea96649b67060646bfeb824060bd6a9, type: 3}
   width: 1
@@ -23,13 +24,13 @@ MonoBehaviour:
   baseHP: 60
   baseAttack: 18
   baseDefense: 5
-  baseWeight: 4
+  baseMagic: 11
+  baseMagicDefense: 18
+  baseWeight: 40
   baseKnockbackResistance: 5
   baseSpeed: 8
   baseWalkSpeed: 3
   baseSprintSpeed: 12
-  baseMagic: 11
-  baseMagicDefense: 18
   recovery: 2
   specialRecovery: 10
   aggression: 0.5

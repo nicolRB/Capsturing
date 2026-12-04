@@ -19,15 +19,15 @@ public class RunicSaveData
     public int experience;
     public int currentHP;
     public int maxHP;
-    public float attack;
-    public float defense;
+    public int attack;
+    public int defense;
+    public int magic;
+    public int magicDefense;
     public float weight;
     public float knockbackResistance;
     public float speed;
     public float walkSpeed;
     public float sprintSpeed;
-    public float magic;
-    public float magicDefense;
     public float recovery;
     public float specialRecovery;
     public float aggression;
@@ -36,4 +36,9 @@ public class RunicSaveData
     public List<string> learnedBasicSkillIds = new List<string>();
     public List<string> learnedSkillIds = new List<string>();
     public CombatStyle combatStyle;
+
+    public bool IsDowned()
+    {
+        return currentHP <= 0;
+    }
 }

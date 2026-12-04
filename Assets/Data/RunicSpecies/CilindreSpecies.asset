@@ -26,13 +26,13 @@ MonoBehaviour:
   baseHP: 50
   baseAttack: 15
   baseDefense: 10
-  baseWeight: 5
+  baseMagic: 1
+  baseMagicDefense: 1
+  baseWeight: 50
   baseKnockbackResistance: 5
   baseSpeed: 5
   baseWalkSpeed: 2
   baseSprintSpeed: 7
-  baseMagic: 1
-  baseMagicDefense: 1
   recovery: 3
   specialRecovery: 7
   aggression: 0.5

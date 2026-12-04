@@ -23,6 +23,7 @@ public class PlayerInteraction : MonoBehaviour
     private Highlight highlightTarget;
 
     public GameObject InteractableTarget => interactableTarget;
+    public Interactable CurrentInteractable => interactableComponent;
 
     void Start()
     {
@@ -43,7 +44,12 @@ public class PlayerInteraction : MonoBehaviour
 
     void Point()
     {
-        if (PlayerController.Instance == null) return;
+        if (PlayerController.Instance == null || playerCamera == null || GameFlowManager.Instance == null
+            || GameFlowManager.Instance.IsGamePaused || GameFlowManager.Instance.CurrentState == GameStateType.GameOver)
+        {
+            ClearTarget();
+            return;
+        }
 
         ray = new Ray(playerCamera.transform.position, Quaternion.Euler(playerCamera.transform.eulerAngles.x,
             playerCamera.transform.eulerAngles.y, 0) * Vector3.forward);

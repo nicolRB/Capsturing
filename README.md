@@ -27,7 +27,7 @@ Para detalhes completos do projeto, veja:
 
 ## Status do Projeto
 
-Em desenvolvimento (fase de prototipagem)
+Produção — finalização da demo jogável com tutorial para a entrega do TCC. O áudio e a expansão do jogo ficam para uma etapa futura.
 
 ## Autor
 Nicolar Robert de Oliveira Borges

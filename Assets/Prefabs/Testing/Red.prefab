@@ -466,24 +466,25 @@ MonoBehaviour:
   nickname: Red
   level: 1
   experience: 0
-  currentHP: 50
-  maxHP: 50
-  attack: 10
-  defense: 10
-  weight: 5
-  knockbackResistance: 5
+  currentHP: 90
+  maxHP: 90
+  attack: 30
+  defense: 30
+  magic: 30
+  magicDefense: 30
+  weight: 7
+  knockbackResistance: 10
   knockbackUpwardBias: 0.75
   speed: 5
   walkSpeed: 2
   sprintSpeed: 7
-  magic: 10
-  magicDefense: 10
   elements:
   - {fileID: 11400000, guid: c454203395e047441a1ea9d2ff310eda, type: 2}
   basicSkills:
   - {fileID: 11400000, guid: f7f3d9c3517b1e949ac732ae4ddeba0b, type: 2}
   - {fileID: 11400000, guid: 98e12b22e01508440b32c2a705df44a6, type: 2}
   skills: []
+  applySpeciesStatsStart: 0
   uniqueSpritePath: 
   uniqueModelAssetPath: 
   capturable: 1
@@ -515,11 +516,9 @@ MonoBehaviour:
   damagePopupPrefab: {fileID: 2547908779233274687, guid: b3eee0c3179e16c47be287c8f4b92c2b, type: 3}
   width: 1
   height: 1
-  player: {fileID: 0}
   pointer: {fileID: 0}
   playerInteraction: {fileID: 0}
   runicDatabase: {fileID: 11400000, guid: 77fcf40784b31b84b9e46c9cdd3c1ad1, type: 2}
-  runicStorageManager: {fileID: 0}
   hpBar: {fileID: 0}
   combatStyle: 0
   recovery: 2
@@ -564,6 +563,7 @@ MonoBehaviour:
     targetCollider: {fileID: 4156118008580766871}
   hurtboxes:
   - {fileID: 7752936437561523424}
+  logHitboxes: 1
 --- !u!114 &7072174153833086768
 MonoBehaviour:
   m_ObjectHideFlags: 0
