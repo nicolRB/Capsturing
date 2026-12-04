@@ -1,0 +1,18 @@
+{
+    "name": "GameCore.Editor",
+    "rootNamespace": "",
+    "references": [
+        "GUID:70e7d374a6ff02c4fb42abb0d576248f"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -2165,12 +2165,12 @@ MonoBehaviour:
   uniqueSpritePath: 
   uniqueModelAssetPath: 
   capturable: 1
-  captureMap: {fileID: 0}
+  captureMap: {fileID: 11400000, guid: 26f4aa06fd3f463498c6a2fd758e5d1c, type: 2}
   targetPerfectWeight: 2
   targetGoodWeight: 1
   targetMissWeight: 0
   CCModifier: 0
-  CCMultiplier: 0
+  CCMultiplier: -0.25
   perfectBonus: 0
   perfectMultiplier: 0
   goodBonus: 0
