@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b2c4ea137a0eb24bad9af0214a2e1ad, type: 3}
+  m_Name: Earth
+  m_EditorClassIdentifier: GameCore::Element
+  elementId: 4
+  elementName: Earth
+  elementColor: {r: 0.4716981, g: 0.3428884, b: 0.04182981, a: 1}
+  elementVulnerabilities:
+  - {fileID: 11400000, guid: 230b78a9f36de3e4dad41bfff099d411, type: 2}
+  - {fileID: 11400000, guid: c3261d3ee938608419bebe0a9d18c819, type: 2}
+  vulnerabilityMultiplier: 2
+  elementResistances: []
+  resistanceMultiplier: 0.5

@@ -25,17 +25,13 @@ public class RunicCommands : MonoBehaviour
     [SerializeField] private Color cooldownTint = new Color(0.25f, 0.25f, 0.25f, 1f);
 
     [Header("References")]
-    [SerializeField] private PlayerController player;
-    [SerializeField] private Runic summonedRunic;
     [SerializeField] private RunicSkillsUI runicSkillsUI;
 
-    public Runic SummonedRunic => summonedRunic;
-
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        player = FindFirstObjectByType<PlayerController>();    
-        runicSkillsUI = FindFirstObjectByType<RunicSkillsUI>();    
+    void Awake()
+    {  
+        if (runicSkillsUI == null)
+            runicSkillsUI = FindFirstObjectByType<RunicSkillsUI>();    
     }
 
     // Update is called once per frame
@@ -88,8 +84,10 @@ public class RunicCommands : MonoBehaviour
             : Keyboard.current.digit3Key.wasPressedThisFrame ? 2
             : -1;
 
-        if (skillCommand >= 0 && skillTimer <= 0 && summonedRunic != null 
-            && summonedRunic.Combat.IsSpecialSkillIndexReady(skillCommand))
+        if (skillCommand >= 0 && skillTimer <= 0 
+            && PlayerController.Instance.SummonedRunic != null 
+            && PlayerController.Instance.SummonedRunic
+            .Combat.IsSpecialSkillIndexReady(skillCommand))
         {
             CommandRunicSkill(skillCommand);
         }
@@ -97,19 +95,25 @@ public class RunicCommands : MonoBehaviour
 
     void CommandRunicSkill(int skillNumber)
     {
-        Skill skill = summonedRunic.Skills[skillNumber];
+        Skill skill = PlayerController.Instance.SummonedRunic.Skills[skillNumber];
         if (skill != null)
         {
             skillTimer = skillCommandCooldown;
 
-            if (summonedRunic.Combat.IsBusy())
+            if (PlayerController.Instance.SummonedRunic.Combat.IsBusy())
             {
-                summonedRunic.Combat.QueueUpSkill(summonedRunic.Skills[skillNumber]);
+                PlayerController.Instance.SummonedRunic
+                .Combat.QueueUpSkill(PlayerController.Instance.SummonedRunic.Skills[skillNumber]);
             }
             else
             {
-                summonedRunic.Movement.FaceTarget(summonedRunic.transform.position + player.transform.forward);
-                summonedRunic.Combat.ReadySkill(summonedRunic.Skills[skillNumber]);
+                PlayerController.Instance.SummonedRunic.Movement.FaceTarget
+                (
+                    PlayerController.Instance.SummonedRunic.transform.position 
+                    + PlayerController.Instance.transform.forward
+                );
+                PlayerController.Instance.SummonedRunic
+                    .Combat.ReadySkill(PlayerController.Instance.SummonedRunic.Skills[skillNumber]);
             }
         }
     }
@@ -118,7 +122,7 @@ public class RunicCommands : MonoBehaviour
     {
         Vector3 dodgeDirection = MouseDodgeDirection();
 
-        if (summonedRunic == null)
+        if (PlayerController.Instance.SummonedRunic == null)
         {
             Runic[] allRunics = FindObjectsByType<Runic>(FindObjectsSortMode.None);
 
@@ -129,7 +133,7 @@ public class RunicCommands : MonoBehaviour
             }
         }
         else
-            ExecuteRunicDodge(summonedRunic, dodgeDirection);
+            ExecuteRunicDodge(PlayerController.Instance.SummonedRunic, dodgeDirection);
     }
 
     private void ExecuteRunicDodge(Runic runic, Vector3 direction)
@@ -149,10 +153,10 @@ public class RunicCommands : MonoBehaviour
         // Grab the mouse delta at the moment of the command.
         Vector2 mouseDelta = Mouse.current.delta.ReadValue();
 
-        // If the mouse barely moves, apply a standard (or random) dodge to the player's back.
+        // If the mouse barely moves, apply a standard (or random) dodge to the PlayerController.Instance's back.
         if (mouseDelta.sqrMagnitude < 10f)
         {
-            return -player.transform.forward;
+            return -PlayerController.Instance.transform.forward;
         }
 
         // Find out if the predominant movement was horizontal (X) or vertical (Y).
@@ -161,13 +165,13 @@ public class RunicCommands : MonoBehaviour
             // Horizontal movement
             if (mouseDelta.x > 0)
             {
-                // Right -> Right relative to the player
-                return player.transform.right;
+                // Right -> Right relative to the PlayerController.Instance
+                return PlayerController.Instance.transform.right;
             }
             else
             {
-                // Left -> Left relative to the player
-                return -player.transform.right;
+                // Left -> Left relative to the PlayerController.Instance
+                return -PlayerController.Instance.transform.right;
             }
         }
         else
@@ -175,42 +179,22 @@ public class RunicCommands : MonoBehaviour
             // Vertical Movement
             if (mouseDelta.y > 0)
             {
-                // Up -> Away from the player
-                return player.transform.forward;
+                // Up -> Away from the PlayerController.Instance
+                return PlayerController.Instance.transform.forward;
             }
             else
             {
-                // Downw -> Towards the player (close in/cover)
-                return -player.transform.forward;
+                // Downw -> Towards the PlayerController.Instance (close in/cover)
+                return -PlayerController.Instance.transform.forward;
             }
         }
-    }
-
-    public void SetSummonedRunic(Runic runic)
-    {
-        summonedRunic = runic; 
-
-        if (runicSkillsUI != null)
-            runicSkillsUI.BuildSkillIcons();
-        else
-            Debug.LogWarning("Runic Commands: Missing Runic Skills Ui");
-    }   
-
-    public void RemoveSummonedRunic()
-    {
-        summonedRunic = null; 
-
-        if (runicSkillsUI != null)
-            runicSkillsUI.BuildSkillIcons();
-        else
-            Debug.LogWarning("Runic Commands: Missing Runic Skills Ui");
     }
 
     public void ResetCooldowns()
     {
         dodgeTimer = 0;
         skillTimer = 0;
-        if (summonedRunic != null)
-            summonedRunic.ResetSkillCooldowns();
+        if (PlayerController.Instance.SummonedRunic != null)
+            PlayerController.Instance.SummonedRunic.ResetSkillCooldowns();
     }
 }

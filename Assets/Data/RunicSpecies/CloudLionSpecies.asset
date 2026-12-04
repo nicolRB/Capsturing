@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d8632ad5c261704c9af5207582a181f, type: 3}
+  m_Name: CloudLionSpecies
+  m_EditorClassIdentifier: GameCore::RunicSpecies
+  speciesName: Cloud Lion
+  speciesId: 3
+  description: A maned runic that hunts with patience and unpredictable swiftness
+  speciesIcon: {fileID: 21300000, guid: 1e576bb37547a75449cc1a7be82d6dad, type: 3}
+  speciesColor: {r: 0, g: 0, b: 0, a: 1}
+  speciesModels:
+  - {fileID: 6972900856501851122, guid: 29267b0614a14ee4c8802d7a9174ef8c, type: 3}
+  width: 2
+  height: 1.25
+  baseHP: 100
+  baseAttack: 30
+  baseDefense: 10
+  baseMagic: 30
+  baseMagicDefense: 15
+  baseWeight: 75
+  baseKnockbackResistance: 12
+  baseSpeed: 7
+  baseWalkSpeed: 2.5
+  baseSprintSpeed: 14
+  recovery: 5
+  specialRecovery: 10
+  aggression: 0.4
+  specialAggression: 0.3
+  elements:
+  - {fileID: 11400000, guid: 017bd3300eee90642ac62a1aabccb535, type: 2}
+  basicSkills:
+  - {fileID: 11400000, guid: f7f3d9c3517b1e949ac732ae4ddeba0b, type: 2}
+  - {fileID: 11400000, guid: 98e12b22e01508440b32c2a705df44a6, type: 2}
+  skills:
+  - {fileID: 11400000, guid: 0f6f393ecd3611648b159f40aa11166a, type: 2}
+  - {fileID: 11400000, guid: 6ef7f30732069a74a8495a0247066e71, type: 2}
+  defaultCombatStyle: 4
+  defaultNature: 9
+  packSpecies: 0
+  packSpawnChance: 0
+  minPackSize: 0
+  maxPackSize: 0
+  sameSpeciesRelation: 0

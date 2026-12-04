@@ -5,28 +5,29 @@ public class SummonedRunicUI : MonoBehaviour
 {
     [SerializeField] private Image runicSprite;
     [SerializeField] private RunicHealthBarUI healthBar;
+    [SerializeField] private RunicSkillsUI runicSkillsUI;
     [SerializeField] private Sprite defaultRunicSprite;
-    [SerializeField] private RunicCommands runicCommands;
 
     void Awake()
     {
         if (healthBar == null)
             healthBar = GetComponentInChildren<RunicHealthBarUI>();
 
-        if (runicCommands == null)
-            runicCommands = GetComponentInChildren<RunicCommands>();
+        if (runicSkillsUI == null)
+            runicSkillsUI = GetComponentInChildren<RunicSkillsUI>(true);
+
+        if (runicSkillsUI == null)
+            Debug.LogWarning("Summoned Runic UI: Missing Runic Skills UI", this);
 
         if (runicSprite == null)
             runicSprite = transform.Find("RunicIcon/SpriteMask/RunicSprite").GetComponent<Image>();
-
-        if (runicCommands == null)
-            runicCommands = FindFirstObjectByType<RunicCommands>();
     }
 
     public void SetRunic(Runic runic)
     {
         healthBar.SetRunic(runic);
-        runicCommands.SetSummonedRunic(runic);
+        if (runicSkillsUI != null)
+            runicSkillsUI.BuildSkillIcons();
 
         if (runic == null)
         {

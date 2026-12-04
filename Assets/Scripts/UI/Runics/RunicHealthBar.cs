@@ -16,7 +16,7 @@ public class HPBar : MonoBehaviour
     private bool tame;
     private Vector3 hpBarInitialLocalPos;
 
-    void Start()
+    void Awake()
     {
         if (ownerRunic == null)
             ownerRunic = GetComponentInParent<Runic>();
@@ -35,7 +35,10 @@ public class HPBar : MonoBehaviour
 
         frameBar = GetComponent<SpriteRenderer>();
         hpBarInitialLocalPos = hpBar.transform.localPosition;
+    }
 
+    void Start()
+    {
         UpdateBarColor();
     }
 

@@ -4,14 +4,21 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+[DefaultExecutionOrder(-100)]
 public class SaveManager : MonoBehaviour
 {
     public static SaveManager Instance { get; private set; }
 
+    [SerializeField] private int firstGameplaySceneIndex = 2;
+    private SaveDataContainer pendingLoad;
+
+    private const string ActiveSaveKey = "ActiveSaveFile";
+    private string activeSaveFileName = "";
+    public string ActiveSaveFileName => activeSaveFileName;
+
     private const string LegacySaveFileName = "creature_save.json";
     private const string SaveFilePrefix = "save_";
     private string saveDirectory;
-    private string activeSaveFileName = "save_1";
 
     private void Awake()
     {
@@ -27,6 +34,7 @@ public class SaveManager : MonoBehaviour
         // Persistent data path initialization
         saveDirectory = Application.persistentDataPath;
         Directory.CreateDirectory(saveDirectory);
+        activeSaveFileName = PlayerPrefs.GetString(ActiveSaveKey, "");
     }
 
     public void SaveGame(string fileName, SaveDataContainer dataToSave)
@@ -42,7 +50,7 @@ public class SaveManager : MonoBehaviour
             fileName = NormalizeFileName(fileName);
             string json = JsonUtility.ToJson(dataToSave, true);
             File.WriteAllText(GetSaveFilePath(fileName), json);
-            activeSaveFileName = fileName;
+            SetActiveSave(fileName);
             Debug.Log($"Game Saved to: {GetSaveFilePath(fileName)}");
         }
         catch (Exception e)
@@ -65,7 +73,7 @@ public class SaveManager : MonoBehaviour
         {
             string json = File.ReadAllText(saveFilePath);
             SaveDataContainer loadedData = JsonUtility.FromJson<SaveDataContainer>(json);
-            activeSaveFileName = fileName;
+            SetActiveSave(fileName);
             Debug.Log("Game Loaded Successfully!");
             return loadedData ?? new SaveDataContainer();
         }
@@ -76,9 +84,51 @@ public class SaveManager : MonoBehaviour
         }
     }
 
+    public void LoadGameAndChangeScene(string fileName)
+    {
+        if (!SaveFileExists(fileName))
+        {
+            Debug.LogWarning($"Save '{fileName}' não encontrado.");
+            return;
+        }
+
+        SaveDataContainer data = LoadGame(fileName); // também define o save ativo
+
+        // Saves novos ou antigos têm sceneIndex 0 (menu): caem na primeira cena de jogo.
+        int target = data.sceneIndex;
+        if (target < firstGameplaySceneIndex || target >= SceneManager.sceneCountInBuildSettings)
+            target = firstGameplaySceneIndex;
+
+        pendingLoad = data;
+
+        if (SceneChanger.Instance != null)
+            SceneChanger.Instance.LoadSceneFromSave(target);
+        else
+            Debug.LogError("SaveManager: Scene Changer missing.");
+    }
+
+    // Chamado pela cena de jogo depois que ela carrega.
+    public bool TryConsumePendingLoad(out SaveDataContainer data)
+    {
+        data = pendingLoad;
+        pendingLoad = null;
+        return data != null;
+    }
+
+    public SaveDataContainer PeekPendingLoad() => pendingLoad;
+
+    public void BeginNewGame()
+    {
+        pendingLoad = null;
+        SetActiveSave("");
+    }
+
     public void SaveGame(SaveDataContainer dataToSave)
     {
-        SaveGame(activeSaveFileName, dataToSave);
+        string target = string.IsNullOrEmpty(activeSaveFileName)
+            ? CreateNextSaveFileName()
+            : activeSaveFileName;
+        SaveGame(target, dataToSave);
     }
 
     public SaveDataContainer LoadGame()
@@ -122,10 +172,43 @@ public class SaveManager : MonoBehaviour
         }
     }
 
+    public string GetMostRecentSaveFile()
+    {
+        string[] saveFiles = GetSaveFiles();
+        if (saveFiles.Length == 0)
+            return null;
+
+        if (!string.IsNullOrEmpty(activeSaveFileName) && Array.IndexOf(saveFiles, activeSaveFileName) >= 0)
+            return activeSaveFileName;
+
+        try
+        {
+            string mostRecentSave = saveFiles[0];
+            DateTime latestWriteTime = File.GetLastWriteTimeUtc(GetSaveFilePath(mostRecentSave));
+
+            foreach (string saveFile in saveFiles)
+            {
+                DateTime writeTime = File.GetLastWriteTimeUtc(GetSaveFilePath(saveFile));
+                if (writeTime > latestWriteTime)
+                {
+                    mostRecentSave = saveFile;
+                    latestWriteTime = writeTime;
+                }
+            }
+
+            return mostRecentSave;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"Failed to find the most recent save file: {e.Message}");
+            return null;
+        }
+    }
+
     public string CreateNextSaveFileName()
     {
         int slotNumber = 1;
-        while (SaveFileExists($"{SaveFilePrefix}SaveFile_{slotNumber}")) slotNumber++;
+        while (SaveFileExists($"{SaveFilePrefix}{slotNumber}")) slotNumber++;
         return $"{SaveFilePrefix}{slotNumber}";
     }
 
@@ -139,7 +222,7 @@ public class SaveManager : MonoBehaviour
                 return;
 
             File.Delete(saveFilePath);
-            if (activeSaveFileName == normalizedFileName) activeSaveFileName = "save_1";
+            if (activeSaveFileName == normalizedFileName) SetActiveSave("");
             Debug.Log("Save file deleted.");
         }
         catch (Exception e)
@@ -209,7 +292,7 @@ public class SaveManager : MonoBehaviour
 
                 if (activeSaveFileName == oldFileName)
                 {
-                    activeSaveFileName = newFileName;
+                    SetActiveSave(newFileName);
                 }
 
                 Debug.Log($"Save file renamed from {oldFileName} to {newFileName}");
@@ -223,5 +306,12 @@ public class SaveManager : MonoBehaviour
         {
             Debug.LogError($"Failed to rename save file: {e.Message}");
         }
+    }
+
+    private void SetActiveSave(string fileName)
+    {
+        activeSaveFileName = fileName;
+        PlayerPrefs.SetString(ActiveSaveKey, fileName);
+        PlayerPrefs.Save();
     }
 }

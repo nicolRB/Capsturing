@@ -18,15 +18,20 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
     [Header("Miss Settings")]
     [SerializeField] private float missDuration = 0.2f;
 
+    [Header("SFX")]
+    [SerializeField] private AudioClip hitSFX;
+    [SerializeField] private AudioClip missSFX;
+
     [Header("References")]
     [SerializeField] private int targetIndex;
     [SerializeField] private Image targetRing;
     [SerializeField] private Transform targetRingTransform;
     [SerializeField] private Image timingRing;
     [SerializeField] private Image rootImage;
+
+    private AudioSource audioSource;    
     private ChannelingGameCoordinator cast;
     private FeedbackUI feedback;
-
     private const float InactiveTargetAlpha = 0.35f;
     private static readonly Color InactiveTargetTint = new Color(0.7f, 0.7f, 0.7f, 1f);
 
@@ -85,7 +90,16 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
         timingRing.color = c;
     }
 
-    public void Setup(float size, float lifetime, float perfectWindow, float hitWindow, int targetIndex, ChannelingGameCoordinator cast)
+    public void Setup
+    (
+        float size, 
+        float lifetime, 
+        float perfectWindow, 
+        float hitWindow, 
+        int targetIndex, 
+        ChannelingGameCoordinator cast,
+        AudioSource audioSource = null
+    )
     {
         this.size = size;
         this.lifetime = lifetime;
@@ -93,6 +107,7 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
         this.hitWindow = hitWindow > 0 ? hitWindow : 0.02f;
         this.targetIndex = targetIndex;
         this.cast = cast;
+        this.audioSource = audioSource;
     }
 
     public void OnPointerClick(PointerEventData eventData)
@@ -361,12 +376,18 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
             if (cast != null) cast.RegisterMiss();
 
             if (feedback != null)
-                feedback.Show(TargetScript.HitResult.Miss, transform.position);
+                feedback.Show(HitResult.Miss, transform.position);
         }
     }
 
     IEnumerator HitEffect()
     {
+        if (hitSFX != null)
+        {
+            Debug.Log($"Playing hit SFX: {hitSFX.name}");
+            audioSource.PlayOneShot(hitSFX, SettingsManager.SfxVolumeMultiplier);
+        }
+
         float duration = 0.18f;
         float t = 0f;
         timingRing.transform.localScale = Vector3.one;
@@ -413,6 +434,12 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
 
     IEnumerator MissEffect()
     {
+        if (missSFX != null)
+        {
+            Debug.Log($"Playing miss SFX: {missSFX.name}");
+            audioSource.PlayOneShot(missSFX, SettingsManager.SfxVolumeMultiplier);
+        }
+
         // Animate the miss effect: scale down and fade out over missDuration
         while (true)
         {

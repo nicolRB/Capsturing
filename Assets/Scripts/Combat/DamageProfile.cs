@@ -31,6 +31,13 @@ public readonly struct DamageProfile
 
 public static class DamageCalculator
 {
+    const float universalDamageMultiplier = 1.25f;
+
+    public static float GetSkillTotalPower(Skill skill, float attackStat)
+    {
+        return attackStat * (skill.Power / 100f);
+    }
+
     public static float GetDamageMultiplier(
         DamageProfile profile,
         IList<Element> defenderElements = null)
@@ -67,7 +74,7 @@ public static class DamageCalculator
         };
 
         float mitigation = mitigationDefense / Mathf.Max(mitigationDefense + profile.AttackStat, 0.01f);
-        float damage = totalPower * 2f * (1f - mitigation);
+        float damage = totalPower * universalDamageMultiplier * (1f - mitigation);
         damage *= GetDamageMultiplier(profile, defenderElements);
 
         damage *= Random.Range(0.85f, 1.15f);

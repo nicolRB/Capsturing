@@ -21,10 +21,8 @@ public class ChannelingGameCoordinator : MonoBehaviour
     public int TotalTargets => totalTargets;
 
     [Header("References")]
-    [SerializeField] private PlayerController player;
     [SerializeField] private ComboCounter comboCounter;
     [SerializeField] private TargetMapPlayer targetMapPlayer;
-    public PlayerController Player => player;
     public TargetMapPlayer MapPlayer => targetMapPlayer;
 
     private bool resolved = false;

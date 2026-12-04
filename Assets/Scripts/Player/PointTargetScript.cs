@@ -4,7 +4,6 @@ using UnityEngine.InputSystem;
 public class PointTargetScript : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private PlayerController player;
     [SerializeField] private Camera playerCamera;
     [SerializeField] private SpellcastingCoordinator spellcastingCoordinator;
     [SerializeField] private PlayerInteraction playerInteraction;
@@ -54,20 +53,45 @@ public class PointTargetScript : MonoBehaviour
 
     void Start()
     {
-        if (player == null) player = FindFirstObjectByType<PlayerController>();
         if (playerCamera == null) playerCamera = FindFirstObjectByType<Camera>();
         if (spellcastingCoordinator == null) spellcastingCoordinator 
             = FindFirstObjectByType<SpellcastingCoordinator>();
         if (playerInteraction == null)
             playerInteraction = FindFirstObjectByType<PlayerInteraction>();
 
-        if (player == null || playerCamera == null || spellcastingCoordinator == null 
-            || groundIndicator == null)
+        bool missingRequiredReference = false;
+        if (PlayerController.Instance == null)
         {
-            Debug.LogError(
-                "PointTargetScript requires PlayerController, Camera, SpellcastingCoordinator, and ground indicator references.",
-                this
-            );
+            Debug.LogWarning("PointTargetScript is missing the PlayerController reference.", this);
+            missingRequiredReference = true;
+        }
+
+        if (playerCamera == null)
+        {
+            Debug.LogWarning("PointTargetScript is missing the playerCamera reference.", this);
+            missingRequiredReference = true;
+        }
+
+        if (spellcastingCoordinator == null)
+        {
+            Debug.LogWarning("PointTargetScript is missing the spellcastingCoordinator reference.", this);
+            missingRequiredReference = true;
+        }
+
+        if (groundIndicator == null)
+        {
+            Debug.LogWarning("PointTargetScript is missing the groundIndicator reference.", this);
+            missingRequiredReference = true;
+        }
+
+        if (GameFlowManager.Instance == null)
+        {
+            Debug.LogWarning("Point Target Script: Game Flow Manager missing.", this);
+            missingRequiredReference = true;
+        }
+
+        if (missingRequiredReference)
+        {
             enabled = false;
             return;
         }
@@ -94,20 +118,23 @@ public class PointTargetScript : MonoBehaviour
 
     void Update()
     {
-        if (Mouse.current == null || Keyboard.current == null)
+        if (GameFlowManager.Instance == null)
+            return;
+
+        if (Mouse.current == null || Keyboard.current == null || GameFlowManager.Instance.IsGamePaused)
             return;
 
         if (Mouse.current.leftButton.wasReleasedThisFrame)
         {
             castClickConsumed = false;
-            stateOnMousePressed = player.CastingState;
+            stateOnMousePressed = PlayerController.Instance.CastingState;
         }
 
         if (Mouse.current.leftButton.wasPressedThisFrame && !castClickConsumed)
-            stateOnMousePressed = player.CastingState;
+            stateOnMousePressed = PlayerController.Instance.CastingState;
 
         selecting = Mouse.current.leftButton.isPressed
-            && player.MenuManager.CurrentMenu == null 
+            && PlayerController.Instance.MenuManager.CurrentMenu == null 
             && stateOnMousePressed == CastState.Idle;
 
         Point();
@@ -133,7 +160,7 @@ public class PointTargetScript : MonoBehaviour
             SetIndicatorIntensity(fadeStartValue);
         }
 
-        if (Keyboard.current.fKey.wasPressedThisFrame && player.CastingState 
+        if (Keyboard.current.fKey.wasPressedThisFrame && PlayerController.Instance.CastingState 
             != CastState.Casting)
         {
             groundIndicator.tag = "Untagged";
@@ -144,16 +171,16 @@ public class PointTargetScript : MonoBehaviour
 
             if (!(interactableActive = playerInteraction != null 
                 && playerInteraction.InteractableTarget != null))
-                player.SetCommandedTarget(null);
+                PlayerController.Instance.SetCommandedTarget(null);
         }
     }
     void Point()
     {
-        if (player == null)
+        if (PlayerController.Instance == null)
             return;
 
-        if (player.CastingState == CastState.Casting ||
-            player.CastingState == CastState.Channeling)
+        if (PlayerController.Instance.CastingState == CastState.Casting ||
+            PlayerController.Instance.CastingState == CastState.Channeling)
         {
             ClearPoint();
             return;
@@ -168,7 +195,7 @@ public class PointTargetScript : MonoBehaviour
             timer = 0f;
         }
 
-        bool isAimingSpell = player.CastingState == CastState.Aiming;
+        bool isAimingSpell = PlayerController.Instance.CastingState == CastState.Aiming;
         bool isPointTargetedSpell = isAimingSpell
             && spellcastingCoordinator.CurrentSpellType == SpellBase.SpellType.PointTargeted;
         bool isCreatureTargetedSpell = isAimingSpell
@@ -178,29 +205,29 @@ public class PointTargetScript : MonoBehaviour
         bool canTargetCreature = !isPointTargetedSpell && (selecting || isCreatureTargetedSpell);
         bool creaturePointed = canTargetCreature ? PointCreature() : ClearCreatureTarget();
 
-        bool terrainHit = Physics.Raycast(ray, out RaycastHit hit, maxDistance) 
-                        && (hitLayers.value & (1 << hit.collider.gameObject.layer)) != 0;
+        bool terrainHit = Physics.Raycast(ray, out RaycastHit hit, maxDistance,
+            hitLayers, QueryTriggerInteraction.Ignore);
 
         // Keeps visible while the button is pressed, when in fade-out after releasing or when a point-targeted spells is being aimed
-        bool canShowGroundIndicator = player.CastingState != CastState.Channeling &&
-            player.CastingState != CastState.Casting &&
+        bool canShowGroundIndicator = PlayerController.Instance.CastingState != CastState.Channeling &&
+            PlayerController.Instance.CastingState != CastState.Casting &&
             (selecting || selected || isPointTargetedSpell);
 
         // If the mouse button is released on this frame, activate selected immediately
         if (terrainHit && groundIndicator.activeSelf && Mouse.current.leftButton.wasReleasedThisFrame 
-            && player.MenuManager.CurrentMenu == null && stateOnMousePressed == CastState.Idle
-            && player.PointCommand != RunicPointCommand.Ignore)
+            && PlayerController.Instance.MenuManager.CurrentMenu == null && stateOnMousePressed == CastState.Idle
+            && PlayerController.Instance.PointCommand != RunicPointCommand.Ignore)
         {
             followPoint = true;
             indicatedPosition = groundIndicator.transform.position;
             selected = true; // Ativa o fade imediatamente aqui
         }
 
-        if (Mouse.current.leftButton.wasReleasedThisFrame && player.CastingState == CastState.Idle)
+        if (Mouse.current.leftButton.wasReleasedThisFrame && PlayerController.Instance.CastingState == CastState.Idle)
         {
             if (hoveredRunic != null)
             {
-                player.SetCommandedTarget(hoveredRunic);
+                PlayerController.Instance.SetCommandedTarget(hoveredRunic);
             }
         }
 
@@ -312,7 +339,7 @@ public class PointTargetScript : MonoBehaviour
 
     void OnDrawGizmos()
     {
-        if (playerCamera == null || player == null) return;
+        if (playerCamera == null || PlayerController.Instance == null) return;
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(ray.origin + ray.direction * maxDistance, sphereRadius);
         Gizmos.DrawWireSphere(ray.origin, sphereRadius);

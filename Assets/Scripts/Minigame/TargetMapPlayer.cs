@@ -80,6 +80,7 @@ public class TargetSettings
 public class TargetMapPlayer : MonoBehaviour
 {
     [SerializeField] private GameObject targetPrefab;
+    [SerializeField] private AudioSource audioSource;
     private List<TargetData> map = new List<TargetData>();
 
     public IReadOnlyList<TargetData> Map => map;
@@ -106,8 +107,8 @@ public class TargetMapPlayer : MonoBehaviour
     void Update()
     {
         if (castingGameScript == null ||
-            castingGameScript.Player == null ||
-            castingGameScript.Player.CastingState != CastState.Channeling)
+            PlayerController.Instance == null ||
+            PlayerController.Instance.CastingState != CastState.Channeling)
         {
             return;
         }
@@ -144,7 +145,7 @@ public class TargetMapPlayer : MonoBehaviour
         TargetScript targetScript = obj.GetComponent<TargetScript>();
 
         if (targetScript != null)
-            targetScript.Setup(data.size, data.lifetime, mapPerfectWindow, mapHitWindow, index, castingGameScript);
+            targetScript.Setup(data.size, data.lifetime, mapPerfectWindow, mapHitWindow, index, castingGameScript, audioSource);
         
     }
 
