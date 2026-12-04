@@ -16,5 +16,113 @@ MonoBehaviour:
     hitWindow: 0.2
     perfectWindow: 0.08
     name: New Map
-  events: []
-  generatedMap: []
+  events:
+  - type: 1
+    spawnTime: 0
+    position: {x: 0, y: 0}
+    size: 1
+    lifetime: 1
+    activationTime: 0.5
+    fadeInDuration: 0.5
+    line:
+      startPos: {x: -250, y: 200}
+      endPos: {x: 0, y: 200}
+      amount: 3
+      arc: 0
+      duration: 0.4
+    target:
+      size: 0.75
+      lifetime: 0.7
+      activationTime: 0.5
+      fadeInDuration: 0.5
+  - type: 1
+    spawnTime: 0.9
+    position: {x: 0, y: 0}
+    size: 1
+    lifetime: 1
+    activationTime: 0.5
+    fadeInDuration: 0.5
+    line:
+      startPos: {x: 100, y: 0}
+      endPos: {x: 350, y: 0}
+      amount: 3
+      arc: 0
+      duration: 0.4
+    target:
+      size: 0.75
+      lifetime: 0.7
+      activationTime: 0.5
+      fadeInDuration: 0.5
+  - type: 1
+    spawnTime: 1.8
+    position: {x: 0, y: 0}
+    size: 1
+    lifetime: 1
+    activationTime: 0.5
+    fadeInDuration: 0.5
+    line:
+      startPos: {x: -100, y: -300}
+      endPos: {x: 100, y: -300}
+      amount: 3
+      arc: 0
+      duration: 0.4
+    target:
+      size: 0.75
+      lifetime: 0.7
+      activationTime: 0.5
+      fadeInDuration: 0.5
+  generatedMap:
+  - spawnTime: 0
+    position: {x: -250, y: 200}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
+  - spawnTime: 0.2
+    position: {x: -125, y: 200}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
+  - spawnTime: 0.4
+    position: {x: 0, y: 200}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
+  - spawnTime: 0.9
+    position: {x: 100, y: 0}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
+  - spawnTime: 1.1
+    position: {x: 225, y: 0}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
+  - spawnTime: 1.3
+    position: {x: 350, y: 0}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
+  - spawnTime: 1.8
+    position: {x: -100, y: -300}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
+  - spawnTime: 2
+    position: {x: 0, y: -300}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
+  - spawnTime: 2.2
+    position: {x: 100, y: -300}
+    size: 0.75
+    lifetime: 0.7
+    activationTime: 0.5
+    fadeInDuration: 0.5
