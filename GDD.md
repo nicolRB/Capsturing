@@ -9,7 +9,7 @@
 Produção — finalização da demo jogável.
 
 **Versão de Documento:** v0.9 <br>
-**Última Atualização:** 01/12/2026
+**Última Atualização:** 03/12/2026
 
 # 1. Visão Geral
 
@@ -125,6 +125,7 @@ Na demo, o jogador aprende os sistemas, aprende um novo feitiço, captura rúnic
 - Rúnicos com espécies, atributos, elementos, habilidades e comportamentos.
 - HUD, menus, seleção de feitiços e rúnicos, gerenciamento de grupo e armazenamento.
 - Salvamento local em JSON.
+- Trilha sonora por cena, efeitos sonoros de gameplay e controles de volume nas configurações.
 - Direção visual definida para o conteúdo incluído na demo.
 
 O banco de dados atual contém quatro espécies de rúnicos. A demo do TCC não pretende representar todo o elenco ou todas as regiões planejadas para o jogo completo.
@@ -197,11 +198,15 @@ Estilo Fantasia e Cartoon / Anime
 
 # 10. Áudio
 
-| Áudio | Onde seria usado | Loop | Descrição |
+| Áudio | Uso/configuração | Loop | Descrição |
 |-----|-----|-----|-----|
-| Música de fundo | Menus e jogo | A definir | Trilha para ambientação |
-| Efeitos sonoros | Conjuração, captura, combate e interface | Não | Feedback das ações |
-| Sons dos rúnicos | Encontros e interações | Não | Vocalizações e sons de criaturas |
+| Música de fundo | Trilhas configuradas para `MainMenu`, `Patio`, `TowerInside` e `TowerTop` | Sim | `SoundtrackPlayer` persiste entre cenas e seleciona a trilha associada à cena |
+| Efeitos sonoros 2D | Interface, feitiços, interações e eventos | Não | `SFXPlayer` reproduz efeitos sem posicionamento espacial |
+| Efeitos sonoros espacializados | Combate, rúnicos e ações do jogador | Não | Reproduzidos na posição da origem para manter a percepção de distância |
+| Sons de rúnicos | Captura, vínculo, dano e derrota | Não | Efeitos de feedback associados aos estados e ações dos rúnicos |
+| Voz | Não utilizado na demo | — | Não há conteúdo de voz implementado |
+
+O menu de configurações oferece volumes de **Master**, **Música** e **SFX**, com prévia imediata e persistência ao salvar. Os valores variam de 0 a 100: Master controla o volume global, Música ajusta a trilha e SFX escala os efeitos integrados ao sistema. O controle de Voz fica reservado para conteúdo futuro. O áudio é configurado por código, sem um `AudioMixer` dedicado.
 
 ---
 
@@ -224,6 +229,7 @@ O código está organizado em sistemas que trabalham juntos na cena:
 - **Coleção e persistência:** `RunicStorageManager` é a fonte de estado em runtime para grupo e armazenamento. `SaveManager` serializa e carrega arquivos JSON locais, incluindo dados do jogador, rúnicos, feitiços, eventos, respawn e aparições do mundo.
 - **Fluxo de jogo e tutorial:** `GameFlowManager`, `SceneChanger` e o sistema de eventos (`EventDirector`, `GameEvent`) organizam carregamento de cenas e sequências guiadas.
 - **Interface:** menus, HUD e componentes de feedback apresentam o estado dos sistemas ao jogador.
+- **Áudio:** `SoundtrackPlayer` mantém a música entre cenas e seleciona a trilha pelo nome da cena; `SFXPlayer` oferece reprodução 2D e espacializada. `SettingsManager` aplica os volumes Master, Música e SFX e persiste as configurações.
 
 Os comportamentos dos rúnicos usam estados e parâmetros configuráveis para representar situações como exploração, investigação, combate, perseguição e fuga. A arquitetura continua em evolução; esta seção descreve a organização atual, não uma garantia de que todos os subsistemas estejam finalizados ou balanceados.
 
@@ -317,7 +323,8 @@ Registro de mudanças relevantes durante o projeto.
 | agosto | registrar e corrigir uma configuração inválida de estado/AI de rúnico detectada durante testes | evitar que componentes ou referências ausentes deixem o comportamento da criatura inativo sem diagnóstico |
 | setembro | criar `RunicStorageManager` como fonte de verdade de grupo e armazenamento em runtime, separada do `SaveManager` | manter alterações de coleção em memória até o jogador salvar explicitamente |
 | outubro | substituir o sistema de cameras pelo sistema de cinemachines do Unity | isto permite transição suave entre pontos de vista, dando abertura para um sistema de cinemática versátil |
-| novembro | delimitar a entrega do TCC à demo jogável com tutorial e deixar áudio e expansão de conteúdo para uma etapa futura | concluir e validar um recorte demonstrável dentro do prazo de entrega |
+| novembro | delimitar a entrega do TCC à demo jogável com tutorial e adiar a expansão de conteúdo | concluir e validar um recorte demonstrável dentro do prazo de entrega |
+| dezembro | implementar trilha sonora por cena, efeitos sonoros e controles de volume | dar ambientação e feedback às ações, permitindo ao jogador ajustar os volumes da demo |
 
 ---
 
