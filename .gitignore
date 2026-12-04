@@ -1,25 +1,33 @@
+# Unity
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
 [Bb]uild/
 [Bb]uilds/
 [Ll]ogs/
-UserSettings/
+[Uu]serSettings/
+[Mm]emoryCaptures/
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
 
-MemoryCaptures/
-
-# Visual Studio
+# IDEs
 .vs/
+.vscode/
+.idea/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.user
 *.userprefs
 *.pidb
 *.booproj
-.plastic
-.vscode
 
-# OS files
+# Ambientes e outras ferramentas
+.venv/
+.plastic/
+
+# Sistema operacional
 .DS_Store
 Thumbs.db
+Desktop.ini
