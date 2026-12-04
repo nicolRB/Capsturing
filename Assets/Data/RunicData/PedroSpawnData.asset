@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3119e7492a5d324b9e5ecb1815e9f93, type: 3}
+  m_Name: PedroSpawnData
+  m_EditorClassIdentifier: GameCore::RunicSpawnData
+  species: {fileID: 11400000, guid: a06d1bb768e09fa49a0d6ed5232ba437, type: 2}
+  model: 0
+  defaultNickname: Pedro
+  level: 1
+  customStats: 0
+  customIcon: {fileID: 0}
+  customModel: {fileID: 0}
+  customMaxHP: 0
+  customCurrentHP: 0
+  customAttack: 0
+  customDefense: 0
+  customMagic: 0
+  customMagicDefense: 0
+  customWeight: 0
+  customKnockbackResistance: 0
+  customSpeed: 0
+  customWalkSpeed: 0
+  customSprintSpeed: 0
+  customRecovery: 0
+  customSpecialRecovery: 0
+  customAggression: 0
+  customSpecialAggression: 0
+  customBasicSkills: []
+  customSkills: []
+  customElements: []
+  customCombatStyle: 2
+  statModifiers: 0
+  maxHPModifier: 0
+  currentHPModifier: 0
+  attackModifier: 0
+  defenseModifier: 0
+  magicModifier: 0
+  magicDefenseModifier: 0
+  weightModifier: 0
+  knockbackResistanceModifier: 0
+  speedModifier: 0
+  walkSpeedModifier: 0
+  sprintSpeedModifier: 0
+  recoveryModifier: 0
+  specialRecoveryModifier: 0
+  aggressionModifier: 0
+  specialAggressionModifier: 0
+  extraElements: []
+  capturable: 1
+  customCaptureSettings: 0
+  captureMap: {fileID: 0}
+  customTargetPerfectWeight: 1
+  customTargetGoodWeight: 0.5
+  customTargetMissWeight: 0
+  customCCModifiers: 0
+  customCCModifier: 0
+  customCCMultiplier: 0
+  customPerfectBonus: 0
+  customPerfectMultiplier: 0
+  customGoodBonus: 0
+  customGoodMultiplier: 0
+  customMissBonus: 0
+  customMissMultiplier: 0
+  captureModifiers: 1
+  targetPerfectWeightModifier: 0
+  targetGoodWeightModifier: 0
+  targetMissWeightModifier: 0
+  ccModifierModifier: 0
+  ccMultiplierModifier: 3
+  perfectBonusModifier: 0
+  perfectMultiplierModifier: 0
+  goodBonusModifier: 0
+  goodMultiplierModifier: 0
+  missBonusModifier: 0
+  missMultiplierModifier: 0

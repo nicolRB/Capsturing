@@ -2,8 +2,6 @@ using UnityEngine;
 
 public class DeathZone : MonoBehaviour
 {
-    [SerializeField] private Transform respawnPoint;
-
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
@@ -14,8 +12,13 @@ public class DeathZone : MonoBehaviour
             if (rb != null)
                 rb.linearVelocity = Vector3.zero;
 
-            // Teleport player
-            other.transform.position = respawnPoint.position;
+            PlayerController player = other.GetComponent<PlayerController>();
+
+            if (player != null)
+            {
+                player.Die();
+                return;
+            }
         }
 
         if (other.CompareTag("Wild") || other.CompareTag("Tamed"))

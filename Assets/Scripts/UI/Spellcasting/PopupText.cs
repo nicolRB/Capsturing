@@ -39,7 +39,7 @@ public class PopupText : MonoBehaviour
 
         while (t < duration)
         {
-            t += Time.deltaTime;
+            t += Time.unscaledDeltaTime;
             float normalized = t / duration;
 
             // Move up

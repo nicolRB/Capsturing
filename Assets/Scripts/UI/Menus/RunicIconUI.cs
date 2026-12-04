@@ -27,13 +27,33 @@ public class RunicIconUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
     [Header("References")]
     [SerializeField] private GameObject frame;
     [SerializeField] private GameObject runicIconImage;
+    [SerializeField] private Image iconBackground;
+    [SerializeField] private GameObject iconOverlay;
+    [SerializeField] private Sprite downedRunicSprite;
     private RunicsMenu runicsMenuScript;
+    private Color defaultBackgroundColor;
 
     public int SlotNumber => slotNumber;
     public bool IsInParty => inParty;
     public bool IsPartySlot => partySlot;
     public float OriginalScale => originalScale;
     public float SelectedScale => selectedScale;
+
+    void Awake()
+    {
+        if (iconBackground == null)
+        {
+            Transform background = transform.Find("BackgroundMask/Background");
+            if (background == null)
+                background = transform.Find("GrayBackgroundMask/GrayBackground");
+
+            if (background != null)
+                iconBackground = background.GetComponent<Image>();
+        }
+
+        if (iconBackground != null)
+            defaultBackgroundColor = iconBackground.color;
+    }
 
     public void ConfigureSlot(int number, bool isPartySlot, RunicsMenu menu)
     {
@@ -125,9 +145,22 @@ public class RunicIconUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
 
         Image iconImage = runicIconImage.GetComponent<Image>();
 
-        Sprite runicIcon = runicData != null && runicsMenuScript.StorageManager != null
-            ? runicsMenuScript.StorageManager.GetRunicIcon(runicData)
+        Sprite runicIcon = runicData != null && RunicStorageManager.Instance != null
+            ? RunicStorageManager.Instance.GetRunicIcon(runicData)
             : null;
+
+        if (iconBackground != null)
+        {
+            if (runicData != null && RunicStorageManager.Instance != null
+                && RunicStorageManager.Instance.TryGetSpeciesColor(runicData, out Color speciesColor))
+            {
+                iconBackground.color = speciesColor;
+            }
+            else
+            {
+                iconBackground.color = defaultBackgroundColor;
+            }
+        }
 
         if (runicIcon != null)
         {
@@ -140,6 +173,17 @@ public class RunicIconUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
             iconImage.sprite = null;
             iconImage.enabled = true;
             iconImage.color = emptyColor;
+        }
+
+        if (iconOverlay != null && runicData != null && runicData.IsDowned())
+        {
+            iconOverlay.SetActive(true);
+            Image overlayImage = iconOverlay.GetComponent<Image>();
+            overlayImage.sprite = downedRunicSprite;
+        }
+        else if (iconOverlay != null)
+        {
+            iconOverlay.SetActive(false);
         }
     }
 
@@ -162,11 +206,13 @@ public class RunicIconUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
     {
         transform.localScale = new Vector3(originalScale, originalScale, originalScale);
         targetScale = originalScale * hoverScale;
+        runicsMenuScript.SetHoveredSlot(gameObject);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
         targetScale = isSelected ? originalScale * selectedScale : originalScale;
+        runicsMenuScript.SetHoveredSlot(null);
     }
 
     public void OnPointerClick(PointerEventData eventData)
@@ -180,28 +226,28 @@ public class RunicIconUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHan
             }
             else if (IsPartySlot)
             {
-                runicsMenuScript.StorageManager.RemoveFromPartyBySlot(SlotNumber);
+                RunicStorageManager.Instance.RemoveFromPartyBySlot(SlotNumber);
                 SetSelected(false);
             }
             else
             {
                 if (!IsInParty)
                 {    
-                    int partySlotIndex = runicsMenuScript.StorageManager.GetNextAvailablePartySlot();
+                    int partySlotIndex = RunicStorageManager.Instance.GetNextAvailablePartySlot();
                     if (partySlotIndex != -1) 
                     {
-                        runicsMenuScript.StorageManager.MoveToPartyBySlot(SlotNumber, partySlotIndex);
+                        RunicStorageManager.Instance.MoveToPartyBySlot(SlotNumber, partySlotIndex);
                     }
                 }
                 else
                 {
                     // If already in the party, find its party slot and remove it.
-                    int partyIndex = runicsMenuScript.StorageManager.GetPartySlotIndex(
-                        runicsMenuScript.StorageManager.GetBoxRunicBySlot(SlotNumber)?.runicInstanceId
+                    int partyIndex = RunicStorageManager.Instance.GetPartySlotIndex(
+                        RunicStorageManager.Instance.GetBoxRunicBySlot(SlotNumber)?.runicInstanceId
                     );
                     if (partyIndex != -1)
                     {
-                        runicsMenuScript.StorageManager.RemoveFromPartyBySlot(partyIndex);
+                        RunicStorageManager.Instance.RemoveFromPartyBySlot(partyIndex);
                     }
                 }
             }

@@ -1,5 +1,7 @@
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
+using System.Collections.Generic;
 
 public class SpellSelectUI : MonoBehaviour
 {
@@ -10,7 +12,7 @@ public class SpellSelectUI : MonoBehaviour
     [SerializeField] private float iconScale = 0.91f;
     [Tooltip("Vertical offset applied to the selected spell icon.")]
     [SerializeField] private float selectionIndicatorOffset = 10f;
-    private int spellCount = 0;
+    private readonly List<Transform> spellIcons = new List<Transform>();
 
     [Header("Cooldown Visuals")]
     [SerializeField] private Color cooldownTint = new Color(0.25f, 0.25f, 0.25f, 1f);
@@ -46,6 +48,7 @@ public class SpellSelectUI : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
+        spellIcons.Clear();
 
         // Create icons from the Spells registered by the coordinator.
         if (spellcastingCoordinator.Spells != null)
@@ -53,13 +56,13 @@ public class SpellSelectUI : MonoBehaviour
             foreach (var spell in spellcastingCoordinator.Spells)
             {
                 GameObject spellSelectIcon = Instantiate(spellIconPrefab, transform);
-                var spellIconImage = spellSelectIcon.transform.Find("SpellIcon").GetComponent<UnityEngine.UI.Image>();
+                Image spellIconImage = spellSelectIcon.transform.Find("SpellIcon").GetComponent<Image>();
                 if (spellIconImage != null)
                 {
                     spellIconImage.sprite = spell.SpellIcon;
                 }
                 spellSelectIcon.transform.localScale = Vector3.one * iconScale;
-                spellCount++;
+                spellIcons.Add(spellSelectIcon.transform);
             }
         }
 
@@ -69,12 +72,12 @@ public class SpellSelectUI : MonoBehaviour
     // Position spell icons along a centered horizontal line.
     public void ArrangeSpellIcons()
     {
-        float totalWidth = (spellCount - 1) * iconSpacing;
+        float totalWidth = (spellIcons.Count - 1) * iconSpacing;
         float startX = -totalWidth / 2f;
 
-        for (int i = 0; i < spellCount; i++)
+        for (int i = 0; i < spellIcons.Count; i++)
         {
-            Transform spellIconTransform = transform.GetChild(i);
+            Transform spellIconTransform = spellIcons[i];
             if (spellIconTransform != null)
             {
                 spellIconTransform.localPosition = new Vector3(startX + i * iconSpacing, 0f, 0f);
@@ -85,9 +88,9 @@ public class SpellSelectUI : MonoBehaviour
     // Smoothly move the selected spell icon by the configured offset.
     public void UpdateSelectionIndicator(int selectedIndex)
     {
-        for (int i = 0; i < spellCount; i++)
+        for (int i = 0; i < spellIcons.Count; i++)
         {
-            Transform spellIconTransform = transform.GetChild(i);
+            Transform spellIconTransform = spellIcons[i];
             if (spellIconTransform != null)
             {
                 Vector3 targetPosition = new Vector3(spellIconTransform.localPosition.x, (i == selectedIndex) 
@@ -100,11 +103,12 @@ public class SpellSelectUI : MonoBehaviour
 
     void UpdateCoolDownTimers()
     {
-        for (int i = 0; i < spellCount; i++)
+        for (int i = 0; i < spellIcons.Count; i++)
         {
-            TextMeshProUGUI coolDownTime = transform.GetChild(i).transform.Find("CoolDownTime").GetComponent<TextMeshProUGUI>();
-            UnityEngine.UI.Image icon = transform.GetChild(i).transform.Find("SpellIcon").GetComponent<UnityEngine.UI.Image>();
-            if (spellcastingCoordinator.SpellCooldowns[i] <= 0)
+            TextMeshProUGUI coolDownTime = spellIcons[i].Find("CoolDownTime").GetComponent<TextMeshProUGUI>();
+            Image icon = spellIcons[i].Find("SpellIcon").GetComponent<Image>();
+            float cooldownRemaining = spellcastingCoordinator.GetSpellCooldown(i);
+            if (cooldownRemaining <= 0)
             {
                 icon.color = Color.white;
                 coolDownTime.text = "";
@@ -112,7 +116,7 @@ public class SpellSelectUI : MonoBehaviour
             else
             {
                 icon.color = cooldownTint;
-                coolDownTime.text = spellcastingCoordinator.SpellCooldowns[i].ToString("F0");
+                coolDownTime.text = cooldownRemaining.ToString("F0");
             }
         }
     }

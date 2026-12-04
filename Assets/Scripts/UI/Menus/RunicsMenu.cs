@@ -1,6 +1,8 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using TMPro;
+using System.Collections.Generic;
 
 public class RunicsMenu : MonoBehaviour
 {
@@ -8,45 +10,59 @@ public class RunicsMenu : MonoBehaviour
     [SerializeField] private int boxPageIndex = 0;
     [SerializeField] private int boxRows = 3;
     [SerializeField] private int boxColumns = 7;
+    [SerializeField] private TextMeshProUGUI pageCounter;
+    [SerializeField] private GameObject pageFlipButtonPrevious;
+    [SerializeField] private GameObject pageFlipButtonNext;
     private int page = 0;
 
     private int BoxSlotsPerPage => boxRows * boxColumns;
-    private int BoxTotalPages => runicStorageManager == null
-        ? 0
-        : Mathf.CeilToInt((float)runicStorageManager.BoxStorage.Count / BoxSlotsPerPage);
+    private int BoxTotalPages => RunicStorageManager.Instance == null ? 1
+        : Mathf.Max(1, Mathf.CeilToInt((float)RunicStorageManager.Instance.BoxStorage.Count / BoxSlotsPerPage));
 
     [Header("Slot Sizes")]
     [SerializeField] private float boxSlotSize = 1f;
     [SerializeField] private float partySlotSize = 1.2f;
 
+    [Header("Inspector")]
+    [SerializeField] private Image miniInspectorRunicIcon;
+    [SerializeField] private Image miniInspectorRunicIconBg;
+    [SerializeField] private TextMeshProUGUI nameField;
+    [SerializeField] private GameObject statsFields;
+    [SerializeField] private TextMeshProUGUI hpField;
+    [SerializeField] private TextMeshProUGUI attackField;
+    [SerializeField] private TextMeshProUGUI defenseField;
+    [SerializeField] private TextMeshProUGUI magicField;
+    [SerializeField] private TextMeshProUGUI magicDefenseField;
+
+    [SerializeField] private Key inspectorKey = Key.E;
+
     [Header("References")]
     [SerializeField] private GameObject runicBox;
     [SerializeField] private GameObject runicParty;
     [SerializeField] private GameObject runicSlotPrefab;
-    [SerializeField] private RunicStorageManager runicStorageManager;
+    [SerializeField] private RunicDatabase runicDatabase;
+    [SerializeField] private MenuManager menuManager;
+
     private GameObject selectedSlot;
+    private GameObject hoveredSlot;
     private GridLayoutGroup boxGridLayout;
 
     public GameObject SelectedSlot => selectedSlot;
-    public RunicStorageManager StorageManager => runicStorageManager;
-
-    public void ClearSelection(GameObject slot)
-    {
-        if (selectedSlot != slot) return;
-
-        selectedSlot = null;
-        slot.GetComponent<RunicIconUI>()?.SetSelected(false);
-        UpdateCounterpartHighlights();
-    }
 
     // Persistent slot lists avoid destroying and recreating UI objects.
     private List<RunicIconUI> boxSlotScripts = new List<RunicIconUI>();
     private List<RunicIconUI> partySlotScripts = new List<RunicIconUI>();
 
+    void Awake()
+    {
+        if (RunicStorageManager.Instance == null)
+            Debug.LogWarning("Runics Menu: Runic Storage Manager Missing");
+
+        if (menuManager == null) menuManager = FindFirstObjectByType<MenuManager>();
+    }
+
     void OnEnable()
     {
-        if (runicStorageManager == null) runicStorageManager = FindFirstObjectByType<RunicStorageManager>();
-
         if (runicBox == null)
         {
             Transform boxTransform = transform.Find("Box");
@@ -59,11 +75,47 @@ public class RunicsMenu : MonoBehaviour
             if (partyTransform != null) runicParty = partyTransform.gameObject;
         }
 
-        if (runicStorageManager == null || runicBox == null || runicParty == null || runicSlotPrefab == null)
+        if (RunicStorageManager.Instance == null || runicBox == null || runicParty == null || runicSlotPrefab == null)
         {
             Debug.LogError("RunicsMenu is missing a storage manager, Box, Party, or runic slot prefab.", this);
             return;
         }
+
+        if (miniInspectorRunicIcon == null)
+            miniInspectorRunicIcon = transform.Find("MiniInspector/RunicIcon/IconMask/RunicSprite")
+                .GetComponent<Image>();
+
+        if (miniInspectorRunicIconBg == null)
+            miniInspectorRunicIconBg = transform.Find("MiniInspector/RunicIcon/IconMask/SpriteBackground")
+                .GetComponent<Image>();
+
+        if (nameField == null)
+            nameField = transform.Find("MiniInspector/RunicName").GetComponent<TextMeshProUGUI>();
+
+        if (statsFields == null)
+            statsFields = transform.Find("MiniInspector/RunicStats").gameObject;
+
+        if (hpField == null && statsFields != null)
+            hpField = statsFields.transform.Find("HPField/FieldValue")
+                .GetComponent<TextMeshProUGUI>();
+            
+        if (attackField == null && statsFields != null)
+            attackField = statsFields.transform.Find("AttackField/FieldValue")
+                .GetComponent<TextMeshProUGUI>();
+            
+        if (defenseField == null && statsFields != null)
+            defenseField = statsFields.transform.Find("DefenseField/FieldValue")
+                .GetComponent<TextMeshProUGUI>();
+            
+        if (magicField == null && statsFields != null)
+            magicField = statsFields.transform.Find("MagicField/FieldValue")
+                .GetComponent<TextMeshProUGUI>();
+            
+        if (magicDefenseField == null && statsFields != null)
+            magicDefenseField = statsFields.transform.Find("MagicDefenseField/FieldValue")
+                .GetComponent<TextMeshProUGUI>();
+
+        UpdateMiniInspector();
 
         boxGridLayout = runicBox.GetComponent<GridLayoutGroup>();
         if (boxGridLayout != null)
@@ -80,6 +132,33 @@ public class RunicsMenu : MonoBehaviour
         
         // Use instant positioning only when the menu opens.
         OpenMenuRefresh();
+        UpdatePagination();
+    }
+    
+    void Update()
+    {
+        if (Keyboard.current[inspectorKey].wasPressedThisFrame && (selectedSlot != null
+        || hoveredSlot != null))
+        {
+            RunicIconUI slotScript = hoveredSlot != null ? hoveredSlot.GetComponent<RunicIconUI>() 
+                : selectedSlot.GetComponent<RunicIconUI>();
+
+            RunicSaveData data = slotScript.IsPartySlot
+                ? RunicStorageManager.Instance.GetPartyRunicBySlot(slotScript.SlotNumber)
+                : RunicStorageManager.Instance.GetBoxRunicBySlot(slotScript.SlotNumber);
+
+            if (data != null)
+                menuManager.OpenRunicInspectionMenu(data);
+        }
+    }
+
+    public void ClearSelection(GameObject slot)
+    {
+        if (selectedSlot != slot) return;
+
+        selectedSlot = null;
+        slot.GetComponent<RunicIconUI>()?.SetSelected(false);
+        UpdateCounterpartHighlights();
     }
 
     // Runs only during initial menu setup.
@@ -92,9 +171,11 @@ public class RunicsMenu : MonoBehaviour
     // Runs after storage changes during gameplay and preserves smooth animation.
     public void RefreshAllSlots()
     {
+        page = Mathf.Clamp(page, 0, BoxTotalPages - 1);
         UpdatePartySlotsData(false);
         UpdateBoxSlotsData(false);
         UpdateCounterpartHighlights();
+        UpdatePagination();
     }
 
     void UpdateBoxSlotsData(bool instant)
@@ -108,8 +189,8 @@ public class RunicsMenu : MonoBehaviour
             slotScript.ConfigureSlot(globalIndex, false, this);
             slotScript.gameObject.name = $"BoxSlot_{globalIndex}";
 
-            RunicSaveData runicData = runicStorageManager.GetBoxRunicBySlot(globalIndex);
-            bool isInParty = runicData != null && runicStorageManager.IsRunicInParty(runicData.runicInstanceId);
+            RunicSaveData runicData = RunicStorageManager.Instance.GetBoxRunicBySlot(globalIndex);
+            bool isInParty = runicData != null && RunicStorageManager.Instance.IsRunicInParty(runicData.runicInstanceId);
 
             slotScript.UpdateVisuals(runicData, isInParty, instant);
         }
@@ -123,7 +204,7 @@ public class RunicsMenu : MonoBehaviour
             slotScript.ConfigureSlot(i, true, this);
             slotScript.gameObject.name = $"PartySlot_{i}";
 
-            RunicSaveData runicData = runicStorageManager.GetPartyRunicBySlot(i);
+            RunicSaveData runicData = RunicStorageManager.Instance.GetPartyRunicBySlot(i);
             
             slotScript.UpdateVisuals(runicData, false, instant);
         }
@@ -161,7 +242,7 @@ public class RunicsMenu : MonoBehaviour
         }
 
         // Create party slots based on the player's maximum party size.
-        int maxParty = runicStorageManager != null ? runicStorageManager.Player.MaxPartySize : 3;
+        int maxParty = RunicStorageManager.Instance != null ? PlayerController.Instance.MaxPartySize : 3;
         for (int i = 0; i < maxParty; i++)
         {
             GameObject newPartySlot = Instantiate(runicSlotPrefab, runicParty.transform);
@@ -188,8 +269,9 @@ public class RunicsMenu : MonoBehaviour
         if (selectedSlot == null)
         {
             if (!clickedSlotScript.IsPartySlot
-                && runicStorageManager.GetBoxRunicBySlot(clickedSlotScript.SlotNumber) == null)
+                && RunicStorageManager.Instance.GetBoxRunicBySlot(clickedSlotScript.SlotNumber) == null)
             {
+                UpdateMiniInspector();
                 return;
             }
 
@@ -197,6 +279,7 @@ public class RunicsMenu : MonoBehaviour
             selectedSlotScript = selectedSlot.GetComponent<RunicIconUI>();
             selectedSlotScript.SetSelected(true);
             UpdateCounterpartHighlights();
+            UpdateMiniInspector();
             return;
         }
 
@@ -207,37 +290,38 @@ public class RunicsMenu : MonoBehaviour
         }
         else if (selectedSlotScript.IsPartySlot && clickedSlotScript.IsPartySlot)
         {
-            runicStorageManager.MovePositionInParty(
+            RunicStorageManager.Instance.MovePositionInParty(
                 selectedSlotScript.SlotNumber, 
                 clickedSlotScript.SlotNumber
             );
         }
         else if (!selectedSlotScript.IsPartySlot && clickedSlotScript.IsPartySlot)
         {
-            if (runicStorageManager.GetBoxRunicBySlot(selectedSlotScript.SlotNumber) == null) 
+            if (RunicStorageManager.Instance.GetBoxRunicBySlot(selectedSlotScript.SlotNumber) == null) 
             {
                 // If the box slot is empty, clear the selection.
                 selectedSlotScript.SetSelected(false);
+                UpdateMiniInspector();
                 return;
             }
-            if (runicStorageManager.IsRunicInParty(
-                runicStorageManager.GetBoxRunicBySlot(selectedSlotScript.SlotNumber)?.runicInstanceId
+            if (RunicStorageManager.Instance.IsRunicInParty(
+                RunicStorageManager.Instance.GetBoxRunicBySlot(selectedSlotScript.SlotNumber)?.runicInstanceId
             ))
             {
-                if (runicStorageManager.GetBoxRunicBySlot(selectedSlotScript.SlotNumber)?.runicInstanceId == 
-                runicStorageManager.GetBoxRunicBySlot(clickedSlotScript.SlotNumber)?.runicInstanceId)
+                if (RunicStorageManager.Instance.GetBoxRunicBySlot(selectedSlotScript.SlotNumber)?.runicInstanceId == 
+                RunicStorageManager.Instance.GetBoxRunicBySlot(clickedSlotScript.SlotNumber)?.runicInstanceId)
                 {
                     // If this runic is already in the clicked party slot, remove it.
-                    runicStorageManager.RemoveFromPartyBySlot(clickedSlotScript.SlotNumber);
+                    RunicStorageManager.Instance.RemoveFromPartyBySlot(clickedSlotScript.SlotNumber);
                 }
                 else {
                     // If a different runic is already in the party, swap positions.
-                    int partyIndex = runicStorageManager.GetPartySlotIndex(
-                        runicStorageManager.GetBoxRunicBySlot(selectedSlotScript.SlotNumber)?.runicInstanceId
+                    int partyIndex = RunicStorageManager.Instance.GetPartySlotIndex(
+                        RunicStorageManager.Instance.GetBoxRunicBySlot(selectedSlotScript.SlotNumber)?.runicInstanceId
                     );
                     if (partyIndex != -1)
                     {
-                        runicStorageManager.MovePositionInParty(
+                        RunicStorageManager.Instance.MovePositionInParty(
                             partyIndex,
                             clickedSlotScript.SlotNumber
                         );
@@ -246,7 +330,7 @@ public class RunicsMenu : MonoBehaviour
             }
             else
             {
-                runicStorageManager.MoveToPartyBySlot(
+                RunicStorageManager.Instance.MoveToPartyBySlot(
                     selectedSlotScript.SlotNumber,
                     clickedSlotScript.SlotNumber
                 );
@@ -254,17 +338,17 @@ public class RunicsMenu : MonoBehaviour
         }
         else if(selectedSlotScript.IsPartySlot && !clickedSlotScript.IsPartySlot)
         {   
-            if (runicStorageManager.GetBoxRunicBySlot(clickedSlotScript.SlotNumber) == null
-            || runicStorageManager.GetBoxRunicBySlot(clickedSlotScript.SlotNumber)?.runicInstanceId == null
-            || runicStorageManager.GetBoxRunicBySlot(clickedSlotScript.SlotNumber)?.runicInstanceId == 
-                runicStorageManager.GetPartyRunicBySlot(selectedSlotScript.SlotNumber)?.runicInstanceId)
+            if (RunicStorageManager.Instance.GetBoxRunicBySlot(clickedSlotScript.SlotNumber) == null
+            || RunicStorageManager.Instance.GetBoxRunicBySlot(clickedSlotScript.SlotNumber)?.runicInstanceId == null
+            || RunicStorageManager.Instance.GetBoxRunicBySlot(clickedSlotScript.SlotNumber)?.runicInstanceId == 
+                RunicStorageManager.Instance.GetPartyRunicBySlot(selectedSlotScript.SlotNumber)?.runicInstanceId)
             {
                 // If the box slot is empty, remove the runic from the party.
-                runicStorageManager.RemoveFromPartyBySlot(selectedSlotScript.SlotNumber);
+                RunicStorageManager.Instance.RemoveFromPartyBySlot(selectedSlotScript.SlotNumber);
             }
             else
             {
-                runicStorageManager.MoveToPartyBySlot(
+                RunicStorageManager.Instance.MoveToPartyBySlot(
                     clickedSlotScript.SlotNumber,
                     selectedSlotScript.SlotNumber
                 );
@@ -272,7 +356,7 @@ public class RunicsMenu : MonoBehaviour
         }
         else
         {
-            runicStorageManager.MovePositionInBoxBySlot(
+            RunicStorageManager.Instance.MovePositionInBoxBySlot(
                 selectedSlotScript.SlotNumber,
                 clickedSlotScript.SlotNumber
             );
@@ -284,6 +368,100 @@ public class RunicsMenu : MonoBehaviour
         clickedSlotScript.ResetTargetScale();
         UpdateCounterpartHighlights();
         RefreshAllSlots();
+        UpdateMiniInspector();
+    }
+
+    void UpdateMiniInspector()
+    {
+        if (selectedSlot == null)
+        {
+            if (miniInspectorRunicIcon != null)
+                miniInspectorRunicIcon.color = new Color(0, 0, 0, 0);
+
+            if (miniInspectorRunicIconBg != null)
+                miniInspectorRunicIconBg.color = new Color(0, 0, 0, 0);
+
+            if (nameField != null)
+                nameField.gameObject.SetActive(false);
+
+            if (statsFields != null)
+                statsFields.SetActive(false);
+
+            return;
+        }
+        else if (statsFields != null)
+            statsFields.SetActive(true);
+
+        RunicIconUI iconScript = selectedSlot.GetComponent<RunicIconUI>();
+
+        RunicSaveData runicData;
+
+        if (iconScript != null)
+            runicData = iconScript.IsPartySlot
+                ? RunicStorageManager.Instance.GetPartyRunicBySlot(iconScript.SlotNumber)
+                : RunicStorageManager.Instance.GetBoxRunicBySlot(iconScript.SlotNumber);
+        else 
+        {
+            if (miniInspectorRunicIcon != null)
+                miniInspectorRunicIcon.color = new Color(0, 0, 0, 0);
+
+            return;
+        }
+        
+
+        if (runicData == null)
+        {
+            if (miniInspectorRunicIcon != null)
+                miniInspectorRunicIcon.color = new Color(0, 0, 0, 0);
+
+            if (miniInspectorRunicIconBg != null)
+                miniInspectorRunicIconBg.color = new Color(0, 0, 0, 0);
+
+            return;
+        }
+
+        if (miniInspectorRunicIcon != null)
+        {
+            miniInspectorRunicIcon.color = Color.white;
+            Sprite runicSprite = RunicStorageManager.Instance != null ? 
+                RunicStorageManager.Instance.GetRunicIcon(runicData) : null;
+            miniInspectorRunicIcon.sprite = runicSprite;
+        }
+
+        if (miniInspectorRunicIconBg != null)
+        {
+            miniInspectorRunicIconBg.color =
+                RunicStorageManager.Instance.TryGetSpeciesColor(runicData, out Color speciesColor)
+                    ? speciesColor
+                    : new Color(0, 0, 0, 0);
+        }
+
+        if (nameField != null)
+        {
+            nameField.gameObject.SetActive(true);
+
+            if (runicData.nickname != null)
+                nameField.text = runicData.nickname;
+            else if (runicDatabase != null) 
+            {
+                string speciesName = runicData.speciesId != null ? 
+                    runicDatabase.GetSpeciesById(runicData.speciesId).SpeciesName : "?";
+                nameField.text = speciesName;
+            }
+            else 
+                Debug.LogWarning("Runics Menu: Runic Database missing / not referenced.");
+        }
+
+        if (hpField != null)
+            hpField.text = runicData.currentHP.ToString() + " / " + runicData.maxHP .ToString();
+        if (attackField != null)
+            attackField.text = runicData.attack.ToString();
+        if (defenseField != null)
+            defenseField.text = runicData.defense.ToString();
+        if (magicField != null)
+            magicField.text = runicData.magic.ToString();
+        if (magicDefenseField != null)
+            magicDefenseField.text = runicData.magicDefense.ToString();
     }
 
     private void ClearCounterpartHighlights()
@@ -300,15 +478,15 @@ public class RunicsMenu : MonoBehaviour
 
         RunicIconUI selectedScript = selectedSlot.GetComponent<RunicIconUI>();
         string runicId = selectedScript.IsPartySlot
-            ? runicStorageManager.GetPartyRunicBySlot(selectedScript.SlotNumber)?.runicInstanceId
-            : runicStorageManager.GetBoxRunicBySlot(selectedScript.SlotNumber)?.runicInstanceId;
+            ? RunicStorageManager.Instance.GetPartyRunicBySlot(selectedScript.SlotNumber)?.runicInstanceId
+            : RunicStorageManager.Instance.GetBoxRunicBySlot(selectedScript.SlotNumber)?.runicInstanceId;
 
         if (string.IsNullOrEmpty(runicId)) return;
 
         if (selectedScript.IsPartySlot)
         {
             // contraparte fica na box, na página atual
-            int boxIdx = runicStorageManager.GetBoxSlotIndex(runicId);
+            int boxIdx = RunicStorageManager.Instance.GetBoxSlotIndex(runicId);
             int localIdx = boxIdx - (page * BoxSlotsPerPage);
             if (localIdx >= 0 && localIdx < boxSlotScripts.Count)
                 boxSlotScripts[localIdx].SetCounterpartHighlight(true);
@@ -316,7 +494,7 @@ public class RunicsMenu : MonoBehaviour
         else
         {
             // contraparte fica na party, se esse rúnico estiver nela
-            int partyIdx = runicStorageManager.GetPartySlotIndex(runicId);
+            int partyIdx = RunicStorageManager.Instance.GetPartySlotIndex(runicId);
             if (partyIdx != -1 && partyIdx < partySlotScripts.Count)
                 partySlotScripts[partyIdx].SetCounterpartHighlight(true);
         }
@@ -324,9 +502,56 @@ public class RunicsMenu : MonoBehaviour
 
     public void ChangePage(int newPage)
     {
-        if (newPage < 0 || newPage >= BoxTotalPages) return;
+        if (newPage < 0 || newPage >= BoxTotalPages) 
+            return;
+
         page = newPage;
         selectedSlot = null;
         RefreshAllSlots();
+    }
+
+    public void FlipPage(int pageAmount)
+    {
+        page = (page + pageAmount) % BoxTotalPages;
+        if (page < 0)
+            page += BoxTotalPages;
+        
+        selectedSlot = null;
+        RefreshAllSlots();
+    }
+
+    void UpdatePagination()
+    {
+        bool canFlipPages = BoxTotalPages > 1;
+
+        if (pageCounter != null)
+            pageCounter.text = $"{page + 1}/{BoxTotalPages}";
+        else
+            Debug.LogWarning("Runics Menu: Page Counter missing / Not Referenced");
+
+        SetPageFlipButtonState(pageFlipButtonPrevious, canFlipPages, "Previous");
+        SetPageFlipButtonState(pageFlipButtonNext, canFlipPages, "Next");
+    }
+
+    private void SetPageFlipButtonState(GameObject buttonObject, bool canFlipPages, string buttonName)
+    {
+        if (buttonObject == null)
+        {
+            Debug.LogWarning($"Runics Menu: Page Flip Button {buttonName} missing / not referenced.");
+            return;
+        }
+
+        if (buttonObject.TryGetComponent(out Button button))
+            button.interactable = canFlipPages;
+        else
+            Debug.LogWarning($"Runics Menu: Page Flip Button {buttonName} is missing a Button component.", buttonObject);
+
+        if (buttonObject.TryGetComponent(out ButtonHoverScale hoverScale))
+            hoverScale.SetOn(canFlipPages);
+    }
+
+    public void SetHoveredSlot(GameObject slot)
+    {
+        hoveredSlot = slot;
     }
 }

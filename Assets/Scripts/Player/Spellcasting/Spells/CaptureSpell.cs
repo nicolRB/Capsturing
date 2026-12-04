@@ -52,7 +52,7 @@ public class CaptureSpell : SpellBase
                 $"| prepScore={prepScore:F2}"
             );
 
-            if (result.perfects == 0 && result.goods == 0)
+            if (prepScore <= 0f)
             {
                 Debug.LogWarning("Capture spell cancelled: preparation score was too low.");
                 spellcastingCoordinator.CancelCast();
@@ -89,7 +89,7 @@ public class CaptureSpell : SpellBase
 
             RaiseSpellResolved();
 
-            player.PlayerHUD.SetActive(true);
+            PlayerController.Instance.HUD.InstantHideHud(false);
 
             return;
         }
@@ -168,7 +168,7 @@ public class CaptureSpell : SpellBase
 
         spellcastingCoordinator.ChannelingGame.OnChannelingResolved += HandleCaptureChannelResolved;
 
-        player.SetCastingState(PlayerController.CastState.Channeling);
+        PlayerController.Instance.SetCastingState(CastState.Channeling);
     }
 
     private void HandleCaptureChannelResolved(ChannelingGameCoordinator.ChannelingResult result)
@@ -179,7 +179,7 @@ public class CaptureSpell : SpellBase
 
         ResolveCapture(result);
     
-        player.PlayerHUD.SetActive(true);
+        PlayerController.Instance.HUD.InstantHideHud(false);
     }
 
     private void ResolveCapture(ChannelingGameCoordinator.ChannelingResult result)
@@ -188,7 +188,7 @@ public class CaptureSpell : SpellBase
         {
             Debug.LogWarning("CaptureSpell: Target reference was lost before resolution.");
             RaiseSpellResolved();
-            player.PlayerHUD.SetActive(true);
+            PlayerController.Instance.HUD.InstantHideHud(false);
             return;
         }
         

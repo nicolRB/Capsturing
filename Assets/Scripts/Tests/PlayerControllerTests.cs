@@ -5,14 +5,12 @@ using System.Collections.Generic;
 public class PlayerControllerTests
 {
     private GameObject playerGameObject;
-    private PlayerController playerController;
     private List<Object> objectsToCleanup = new List<Object>();
 
     [SetUp]
     public void SetUp()
     {
         playerGameObject = new GameObject("Player_TestInstance");
-        playerController = playerGameObject.AddComponent<PlayerController>();
     }
 
     [TearDown]
@@ -27,37 +25,37 @@ public class PlayerControllerTests
     public void TakeDamage_ReducesHealth()
     {
         // Arrange
-        int initialHP = playerController.CurrentHP;
+        int initialHP = PlayerController.Instance.CurrentHP;
         int damageToTake = 30;
 
         // Act
-        playerController.TakeDamage(damageToTake);
+        PlayerController.Instance.TakeDamage(damageToTake);
 
         // Assert
-        Assert.AreEqual(initialHP - damageToTake, playerController.CurrentHP);
+        Assert.AreEqual(initialHP - damageToTake, PlayerController.Instance.CurrentHP);
     }
     
     [Test]
     public void Heal_IncreasesHealth_ButDoesNotExceedMaxHP()
     {
         // Arrange
-        playerController.SetHP(50); // Deixa a vida em 50
+        PlayerController.Instance.SetHP(50); // Deixa a vida em 50
         int excessHeal = 80; // Vai tentar curar mais do que o limite de 100
 
         // Act
-        playerController.Heal(excessHeal);
+        PlayerController.Instance.Heal(excessHeal);
 
         // Assert
-        Assert.AreEqual(playerController.MaxHP, playerController.CurrentHP);
+        Assert.AreEqual(PlayerController.Instance.MaxHP, PlayerController.Instance.CurrentHP);
     }
 
     [Test]
     public void SetMaxHP_PreventsZeroOrNegativeValues()
     {
         // Act
-        playerController.SetMaxHP(-10);
+        PlayerController.Instance.SetMaxHP(-10);
 
         // Assert
-        Assert.AreEqual(1, playerController.MaxHP);
+        Assert.AreEqual(1, PlayerController.Instance.MaxHP);
     }
 }

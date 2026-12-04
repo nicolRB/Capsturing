@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 [Serializable]
 public struct GameSettings : IEquatable<GameSettings>
@@ -29,12 +27,14 @@ public struct GameSettings : IEquatable<GameSettings>
 
     public bool Equals(GameSettings o) =>
         cameraSensitivity == o.cameraSensitivity && fov == o.fov &&
-        masterVolume == o.masterVolume && hudScale == o.hudScale &&
-        hudOpacity == o.hudOpacity;
+        masterVolume == o.masterVolume && musicVolume == o.musicVolume &&
+        sfxVolume == o.sfxVolume && voiceVolume == o.voiceVolume &&
+        hudScale == o.hudScale && hudOpacity == o.hudOpacity;
 }
 
 public class SettingsManager : MonoBehaviour
 {
+    public static SettingsManager Instance { get; private set; }
     const string K_MOUSE = "Settings.CameraSensitivity";
     const string K_FOV   = "Settings.FOV";
     const string K_VOLUME = "Settings.MasterVolume";
@@ -47,10 +47,15 @@ public class SettingsManager : MonoBehaviour
     static GameSettings _current;
     static bool _loaded;
 
-    public void SaveLastScene(int lastSceneIndex)
+    void Awake()
     {
-        PlayerPrefs.SetInt("LastSceneIndex", lastSceneIndex);
-        PlayerPrefs.Save();
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
     }
 
     public static event Action<GameSettings> OnSettingsChanged;
@@ -59,19 +64,16 @@ public class SettingsManager : MonoBehaviour
     {
         get
         {
-            if (!_loaded)
-            {
-                _current = Load();
-                _loaded = true;
-            }
+            if (!_loaded) Load();
             return _current;
         }
-        private set
-        {
-            _current = value;
-            _loaded = true;
-        }
     }
+
+    public static float SfxVolumeMultiplier =>
+        Mathf.Clamp(Current.sfxVolume, 0, 100) / 100f;
+
+    public static float ScaleSfxVolume(float volume) =>
+        volume * SfxVolumeMultiplier;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
@@ -83,7 +85,7 @@ public class SettingsManager : MonoBehaviour
     public static GameSettings Load()
     {
         var d = GameSettings.Default;
-        return new GameSettings
+        GameSettings settings = new GameSettings
         {
             cameraSensitivity = PlayerPrefs.GetInt(K_MOUSE, d.cameraSensitivity),
             fov              = PlayerPrefs.GetInt(K_FOV, d.fov),
@@ -94,10 +96,28 @@ public class SettingsManager : MonoBehaviour
             hudScale         = PlayerPrefs.GetFloat(K_HUDSCALE, d.hudScale),
             hudOpacity       = PlayerPrefs.GetInt(K_HUDOPACITY, d.hudOpacity)
         };
+
+        Apply(settings);
+        return Current;
+    }
+
+    public static void Apply(GameSettings settings)
+    {
+        settings.masterVolume = Mathf.Clamp(settings.masterVolume, 0, 100);
+        settings.musicVolume = Mathf.Clamp(settings.musicVolume, 0, 100);
+        settings.sfxVolume = Mathf.Clamp(settings.sfxVolume, 0, 100);
+        settings.voiceVolume = Mathf.Clamp(settings.voiceVolume, 0, 100);
+
+        _current = settings;
+        _loaded = true;
+        AudioListener.volume = settings.masterVolume / 100f;
+        OnSettingsChanged?.Invoke(settings);
     }
 
     public static void Save(GameSettings s)
     {
+        Apply(s);
+        s = Current;
         PlayerPrefs.SetInt(K_MOUSE, s.cameraSensitivity);
         PlayerPrefs.SetInt(K_FOV, s.fov);
         PlayerPrefs.SetInt(K_VOLUME, s.masterVolume);
@@ -107,28 +127,5 @@ public class SettingsManager : MonoBehaviour
         PlayerPrefs.SetFloat(K_HUDSCALE, s.hudScale);
         PlayerPrefs.SetInt(K_HUDOPACITY, s.hudOpacity);
         PlayerPrefs.Save();
-        OnSettingsChanged?.Invoke(s);
-    }
-
-    public void SaveActiveSaveFile(string activeSaveFilePath)
-    {
-        PlayerPrefs.SetString("ActiveSaveFile", activeSaveFilePath);
-        PlayerPrefs.Save();
-    }
-
-    public string GetActiveSaveFile()
-    {
-        if(!PlayerPrefs.HasKey("ActiveSaveFile"))
-        {
-            Debug.LogError("No ActiveSaveFile Key in PlayerPrefs");
-            return null;
-        }
-
-        return PlayerPrefs.GetString("ActiveSaveFile", "save_1");
-    }
-
-    public void ApplySettings()
-    {
-        
     }
 }

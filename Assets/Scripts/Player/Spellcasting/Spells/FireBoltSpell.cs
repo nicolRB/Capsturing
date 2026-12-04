@@ -6,6 +6,7 @@ public class FireBoltSpell : SpellBase
     [SerializeField] private float potency;
     [SerializeField] private float range;
     [SerializeField] private float projectileSpeed;
+    [SerializeField] private Element element;
 
     private float finalPower;
 
@@ -13,7 +14,6 @@ public class FireBoltSpell : SpellBase
     [SerializeField] private GameObject fireBoltPrefab;
 
     [Header ("Spawn Settings")]
-    [SerializeField] private Transform firePoint; // Starting point
     [SerializeField] private float maxAimDistance = 100f; // Maximum aiming radius distance
     [SerializeField] private LayerMask aimLayerMask; // Layers that the targeting radius can reach (prevents hitting the player themselves)
 
@@ -29,14 +29,27 @@ public class FireBoltSpell : SpellBase
 
     public override void OnChannelComplete(ChannelingGameCoordinator.ChannelingResult result)
     {
-        finalPower = potency * ComputeChannelScore(result);
+        float calculatedResult = ComputeChannelScore(result);
+
+        if (calculatedResult <= 0f)
+        {
+            spellcastingCoordinator.CancelCast();
+            return;
+        }
+
+        finalPower = potency/100 * calculatedResult * PlayerController.Instance.Magic;
     }
 
     public override void OnSpellCast()
     {
         if (fireBoltPrefab != null)
         {
-            Vector3 spawnPosition = firePoint != null ? firePoint.position : transform.position;
+            Transform playerFirePoint = PlayerController.Instance != null
+                ? PlayerController.Instance.FirePoint
+                : null;
+            Vector3 spawnPosition = playerFirePoint != null
+                ? playerFirePoint.position
+                : transform.position;
 
             Camera mainCam = Camera.main;
             Vector3 targetPoint;
@@ -75,7 +88,8 @@ public class FireBoltSpell : SpellBase
             if (fireBoltScript != null)
             {
                 fireBoltScript.Setup(finalPower, 0, projectileSpeed, ProjectileLimiter.Range, 
-                1, false, aimLayerMask, range, player:true);
+                1, false, aimLayerMask, range, player:true,
+                projectileDamageType: SkillDamageType.Magical, element: element, attackStat: PlayerController.Instance.Magic);
             }
         }
 
@@ -84,6 +98,6 @@ public class FireBoltSpell : SpellBase
 
     public override void Cancel()
     {
-        
+        finalPower = 0f;
     }
 }

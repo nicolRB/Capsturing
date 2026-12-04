@@ -7,13 +7,19 @@ public class SummonRunicSpell : SpellBase
 
     [Header("State Tracking")]
     private RunicSaveData selectedRunicFromWheel;
-    private Runic activeSummonedRunic = null;
+    [SerializeField] private Runic activeSummonedRunic = null;
+
+    [Header("SFX")]
+    [SerializeField] private AudioClip summonSFX;
+    [SerializeField] private AudioClip recallSFX;
+    [SerializeField] private AudioClip failSFX;
 
     [Header("Other References")]
     [SerializeField] private GameObject summonLightPrefab;
-    [SerializeField] private RunicStorageManager runicStorageManager;
     [SerializeField] private RunicDatabase runicDatabase;
     [SerializeField] private GameObject runicWheel;
+
+    public Runic ActiveSummonedRunic => activeSummonedRunic;
     
     // Tracks whether the selection wheel is currently open.
     private bool isWheelOpen = false;
@@ -23,9 +29,6 @@ public class SummonRunicSpell : SpellBase
         base.Start();
         SetSpellType(SpellType.PointTargeted);
 
-        if (runicStorageManager == null)
-            runicStorageManager = FindFirstObjectByType<RunicStorageManager>();
-
         if (runicDatabase == null)
         {
             RunicDatabase[] databases = Resources.FindObjectsOfTypeAll<RunicDatabase>();
@@ -34,24 +37,31 @@ public class SummonRunicSpell : SpellBase
         }
 
         if (runicWheel == null)
-            runicWheel = GameObject.Find("RunicWheel");
+        {
+            RunicWheelUI wheel = FindFirstObjectByType<RunicWheelUI>(FindObjectsInactive.Include);
+            if (wheel != null)
+                runicWheel = wheel.gameObject;
+        }
 
         if (runicWheel != null)
             runicWheel.SetActive(false);
+        else
+            Debug.LogError("SummonRunicSpell: RunicWheelUI was not found. Assign the Runic Wheel reference.", this);
     }
 
     public override void OnCastStart()
     {
-        if (runicStorageManager == null)
+        if (RunicStorageManager.Instance == null)
         {
             Debug.LogWarning("SummonRunicSpell: RunicStorageManager not found!");
+            PlaySummonSFX(failSFX);
             spellcastingCoordinator.CancelCast();
             return;
         }
 
         // Check whether at least one valid runic is in the party.
         bool hasAnyRunicInParty = false;
-        foreach (string id in runicStorageManager.PartyIds)
+        foreach (string id in RunicStorageManager.Instance.PartyIds)
         {
             if (!string.IsNullOrEmpty(id))
             {
@@ -64,41 +74,52 @@ public class SummonRunicSpell : SpellBase
         if (!hasAnyRunicInParty)
         {
             Debug.Log("Summon spell cancelled: No runics in party.");
+            PlaySummonSFX(failSFX);
+            spellcastingCoordinator.CancelCast();
+            return;
+        }
+
+        if (runicWheel == null)
+        {
+            Debug.LogError("SummonRunicSpell: cannot open the Runic Wheel because it was not found.", this);
+            PlaySummonSFX(failSFX);
             spellcastingCoordinator.CancelCast();
             return;
         }
 
         Debug.Log("Summon spell: Opening Party Wheel.");
         isWheelOpen = true;
-        player.SetCastingState(PlayerController.CastState.Channeling);
+        PlayerController.Instance.SetCastingState(CastState.Channeling);
         runicWheel.SetActive(true);
     }
 
-    // Called when the player presses E again while the wheel is open.
+    // Called when the PlayerController.Instance presses E again while the wheel is open.
     public override void Cancel()
     {
-        Debug.Log("Summon spell cancelled by player.");
+        Debug.Log("Summon spell cancelled by PlayerController.Instance.");
         isWheelOpen = false;
         if (runicWheel != null)
             runicWheel.SetActive(false);
         pointTarget?.ClearPoint();
         selectedRunicFromWheel = null;
-        player.ToggleAimIndicator(true);
-        player.SetCastingState(PlayerController.CastState.Idle);
+        PlayerController.Instance.ToggleAimIndicator(true);
+        PlayerController.Instance.SetCastingState(CastState.Idle);
         
         RaiseSpellResolved();
     }
 
-    // Called by the wheel UI when the player chooses a runic.
+    // Called by the wheel UI when the PlayerController.Instance chooses a runic.
     public void OnRunicSelectedFromWheel(RunicSaveData chosenRunic)
     {
         if (!isWheelOpen) return;
 
         isWheelOpen = false;
-        runicWheel.SetActive(false);
+        if (runicWheel != null)
+            runicWheel.SetActive(false);
 
         if (chosenRunic == null)
         {
+            PlaySummonSFX(failSFX);
             spellcastingCoordinator.CancelCast();
             return;
         }
@@ -108,25 +129,26 @@ public class SummonRunicSpell : SpellBase
             Debug.Log($"Recalling runic {chosenRunic.runicInstanceId}.");
             UnsummonRunic();
             pointTarget?.ClearPoint();
-            player.ToggleAimIndicator(true);
+            PlayerController.Instance.ToggleAimIndicator(true);
             RaiseSpellResolved();
             return;
         }
 
         // An unsummoned runic enters the aiming state for placement.
         selectedRunicFromWheel = chosenRunic;
-        player.ToggleAimIndicator(false);
+        PlayerController.Instance.ToggleAimIndicator(false);
         if (pointTarget == null)
         {
             Debug.LogError("SummonRunicSpell: PointTargetScript is not assigned.", this);
+            PlaySummonSFX(failSFX);
             selectedRunicFromWheel = null;
-            player.ToggleAimIndicator(true);
+            PlayerController.Instance.ToggleAimIndicator(true);
             spellcastingCoordinator.CancelCast();
             return;
         }
 
         pointTarget.GroundIndicator.SetActive(true);
-        player.SetCastingState(PlayerController.CastState.Aiming);
+        PlayerController.Instance.SetCastingState(CastState.Aiming);
 
         RunicSpecies species = runicDatabase != null
             ? runicDatabase.GetSpeciesById(chosenRunic.speciesId)
@@ -154,6 +176,7 @@ public class SummonRunicSpell : SpellBase
         if (selectedRunicFromWheel == null)
         {
             Debug.LogWarning("No runic selected from wheel to summon.");
+            PlaySummonSFX(failSFX);
             RaiseSpellResolved();
             return;
         }
@@ -161,7 +184,8 @@ public class SummonRunicSpell : SpellBase
         if (pointTarget == null || !pointTarget.GroundIndicator.activeSelf)
         {
             Debug.LogWarning("SummonRunicSpell: no valid PointTarget position.");
-            player.ToggleAimIndicator(true);
+            PlaySummonSFX(failSFX);
+            PlayerController.Instance.ToggleAimIndicator(true);
             selectedRunicFromWheel = null;
             RaiseSpellResolved();
             return;
@@ -179,13 +203,14 @@ public class SummonRunicSpell : SpellBase
 
         Vector3 spawnPosition = pointTarget.IndicatedPosition + Vector3.up * (summonHeight / 2);
 
-        GameObject runicModel = runicStorageManager.GetRunicModel(selectedRunicFromWheel);
+        GameObject runicModel = RunicStorageManager.Instance.GetRunicModel(selectedRunicFromWheel);
         if (runicModel == null)
         {
             Debug.LogError($"Runic '{selectedRunicFromWheel.runicInstanceId}' has no model assigned.");
+            PlaySummonSFX(failSFX);
             pointTarget.ClearPoint();
             selectedRunicFromWheel = null;
-            player.ToggleAimIndicator(true);
+            PlayerController.Instance.ToggleAimIndicator(true);
             RaiseSpellResolved();
             return;
         }
@@ -217,18 +242,29 @@ public class SummonRunicSpell : SpellBase
         if (waitTime > 0f)
             yield return new WaitForSeconds(waitTime);
 
-        GameObject spawnedObj = Instantiate(runicModel, spawnPosition, player.transform.rotation);
+        GameObject spawnedObj = Instantiate(runicModel, spawnPosition, PlayerController.Instance.transform.rotation);
         activeSummonedRunic = spawnedObj.GetComponent<Runic>();
 
         if (activeSummonedRunic != null)
         {
+            activeSummonedRunic.tag = "Tamed";
+            
+            Rigidbody summonedRigidbody = spawnedObj.GetComponent<Rigidbody>();
+            if (summonedRigidbody != null)
+                summonedRigidbody.excludeLayers |= LayerMask.GetMask("Player");
+
             activeSummonedRunic.SetRunicDatabase(runicDatabase);
             activeSummonedRunic.InitializeFromData(selectedRunicFromWheel);
             Debug.Log($"Successfully summoned {activeSummonedRunic.name}");
+            if (PlayerController.Instance != null && PlayerController.Instance.RunicUI != null)
+            {
+                PlayerController.Instance.SetSummonedRunic(activeSummonedRunic);
+            }
+            PlaySummonSFX(summonSFX);
         }
 
         selectedRunicFromWheel = null;
-        player.ToggleAimIndicator(true);
+        PlayerController.Instance.ToggleAimIndicator(true);
         RaiseSpellResolved();
     }
 
@@ -237,9 +273,25 @@ public class SummonRunicSpell : SpellBase
         if (activeSummonedRunic != null)
         {
             Debug.Log($"Unsummoning {activeSummonedRunic.name}");
+            PlaySummonSFX(recallSFX);
             StartCoroutine(UnsummonSequence(activeSummonedRunic));
             activeSummonedRunic = null;
+            if (PlayerController.Instance != null && PlayerController.Instance.RunicUI != null)
+            {
+                PlayerController.Instance.ClearSummonedRunic();
+            }
         }
+    }
+
+    private void PlaySummonSFX(AudioClip clip)
+    {
+        if (clip == null)
+            return;
+
+        if (SFXPlayer.Instance != null)
+            SFXPlayer.Instance.Play2DSFX(clip);
+        else
+            Debug.LogWarning("SummonRunicSpell: SFXPlayer instance not found.", this);
     }
 
     private System.Collections.IEnumerator UnsummonSequence(Runic runicToUnsummon)

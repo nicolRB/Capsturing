@@ -172,6 +172,8 @@ MonoBehaviour:
   activationTime: 0.5
   fadeInDuration: 0.5
   missDuration: 0.2
+  hitSFX: {fileID: 8300000, guid: 33264820f2fb04f42adb154a03745358, type: 3}
+  missSFX: {fileID: 8300000, guid: 842becbbf9aaf8e4b92385e96e9ffde4, type: 3}
   targetIndex: 0
   targetRing: {fileID: 8115318310208378599}
   targetRingTransform: {fileID: 8895648008078878283}

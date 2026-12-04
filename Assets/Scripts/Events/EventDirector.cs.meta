@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: 6fd3d9ef50a63a84991688ddcff2ed63
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - skipButton: {fileID: 281351446815033675, guid: 7cb93816e2bfcf446984cc4b93e108e6, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

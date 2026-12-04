@@ -18,15 +18,20 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
     [Header("Miss Settings")]
     [SerializeField] private float missDuration = 0.2f;
 
+    [Header("SFX")]
+    [SerializeField] private AudioClip hitSFX;
+    [SerializeField] private AudioClip missSFX;
+
     [Header("References")]
     [SerializeField] private int targetIndex;
     [SerializeField] private Image targetRing;
     [SerializeField] private Transform targetRingTransform;
     [SerializeField] private Image timingRing;
     [SerializeField] private Image rootImage;
+
+    private AudioSource audioSource;    
     private ChannelingGameCoordinator cast;
     private FeedbackUI feedback;
-
     private const float InactiveTargetAlpha = 0.35f;
     private static readonly Color InactiveTargetTint = new Color(0.7f, 0.7f, 0.7f, 1f);
 
@@ -85,7 +90,16 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
         timingRing.color = c;
     }
 
-    public void Setup(float size, float lifetime, float perfectWindow, float hitWindow, int targetIndex, ChannelingGameCoordinator cast)
+    public void Setup
+    (
+        float size, 
+        float lifetime, 
+        float perfectWindow, 
+        float hitWindow, 
+        int targetIndex, 
+        ChannelingGameCoordinator cast,
+        AudioSource audioSource = null
+    )
     {
         this.size = size;
         this.lifetime = lifetime;
@@ -93,53 +107,81 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
         this.hitWindow = hitWindow > 0 ? hitWindow : 0.02f;
         this.targetIndex = targetIndex;
         this.cast = cast;
+        this.audioSource = audioSource;
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (clicked || missed) return;
-
-        clicked = true;
-
-        if (cast == null || cast.CurrentTargetIndex != targetIndex)
-            return;
-
+        
         RectTransform rect = transform as RectTransform;
-
-        Vector2 localPoint;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            rect,
-            eventData.position,
-            eventData.pressEventCamera,
-            out localPoint
-        );
-
-        // First ensure the click is inside the UI rectangle.
-        if (!RectTransformUtility.RectangleContainsScreenPoint(
-            rect, eventData.position, eventData.pressEventCamera))
-            return;
-
-        // Then filter the click against the circular target shape.
-        float radius = rect.rect.width * 0.5f;
-
-        if (localPoint.magnitude > radius)
-            return;
+        Vector2 localPoint = Vector2.zero;
+        bool hasRect = rect != null;
+        if (hasRect)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                rect,
+                eventData.position,
+                eventData.pressEventCamera,
+                out localPoint
+            );
+        }
 
         float timeSinceSpawn = Time.time - spawnTime;
         float timeAfterActivation = timeSinceSpawn - activationTime;
+        float diff = Mathf.Abs(timeAfterActivation - lifetime);
+        float radius = hasRect ? rect.rect.width * 0.5f : 0f;
+        bool insideRect = hasRect && RectTransformUtility.RectangleContainsScreenPoint(
+            rect, eventData.position, eventData.pressEventCamera);
+        bool insideCircle = hasRect && localPoint.magnitude <= radius;
+        
+        /*
+        bool isCurrentTarget = IsCurrentTarget;
+        string disposition = clicked || missed ? "already consumed"
+            : cast == null ? "no coordinator"
+            : !isCurrentTarget ? "not current target"
+            : !insideRect ? "outside rectangle"
+            : !insideCircle ? "outside circle; current code marks clicked but registers no result"
+            : timeAfterActivation < 0f || diff > hitWindow ? "will register miss"
+            : diff <= perfectWindow ? "will register perfect"
+            : "will register good";
+            
+        Debug.Log(
+            $"Target click | target={name} index={targetIndex} disposition={disposition} " +
+            $"time={Time.time:F3} spawnTime={spawnTime:F3} sinceSpawn={timeSinceSpawn:F3} " +
+            $"activation={activationTime:F3} sinceActivation={timeAfterActivation:F3} " +
+            $"lifetime={lifetime:F3} diff={diff:F3} perfectWindow={perfectWindow:F3} " +
+            $"hitWindow={hitWindow:F3} missDuration={missDuration:F3} " +
+            $"screen={eventData.position} local={localPoint} world={transform.position} " +
+            $"insideRect={insideRect} insideCircle={insideCircle} radius={radius:F2} " +
+            $"clicked={clicked} missed={missed} activeSelf={gameObject.activeSelf} " +
+            $"activeInHierarchy={gameObject.activeInHierarchy} currentTarget={isCurrentTarget} " +
+            $"raycastTarget={(rootImage != null && rootImage.raycastTarget)} " +
+            $"castIndex={(cast != null ? cast.CurrentTargetIndex : -1)} " +
+            $"totalTargets={(cast != null ? cast.TotalTargets : -1)} " +
+            $"hits={(cast != null ? cast.Hits : -1)} perfects={(cast != null ? cast.Perfects : -1)} " +
+            $"misses={(cast != null ? cast.Misses : -1)}",
+            this
+        );
+        */
+
+        if (clicked || missed || cast == null || cast.CurrentTargetIndex != targetIndex 
+            || !insideRect || !insideCircle)
+            return;
+        
+        clicked = true;
 
         HitResult result;
 
-        if (timeAfterActivation < 0f)
+        if (timeAfterActivation < 0f || diff > hitWindow)
         {
+            missed = true;
+            missStartTime = Time.time;
             result = HitResult.Miss;
             StartCoroutine(MissEffect());
             if (cast != null) cast.RegisterMiss();
         }
         else
         {
-            float diff = Mathf.Abs(timeAfterActivation - lifetime);
-
             if (diff <= perfectWindow)
             {
                 result = HitResult.Perfect;
@@ -155,6 +197,7 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
             else
             {
                 result = HitResult.Miss;
+                missStartTime = Time.time;
                 StartCoroutine(MissEffect());
                 if (cast != null) cast.RegisterMiss();
             }
@@ -333,12 +376,18 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
             if (cast != null) cast.RegisterMiss();
 
             if (feedback != null)
-                feedback.Show(TargetScript.HitResult.Miss, transform.position);
+                feedback.Show(HitResult.Miss, transform.position);
         }
     }
 
     IEnumerator HitEffect()
     {
+        if (hitSFX != null)
+        {
+            Debug.Log($"Playing hit SFX: {hitSFX.name}");
+            audioSource.PlayOneShot(hitSFX, SettingsManager.SfxVolumeMultiplier);
+        }
+
         float duration = 0.18f;
         float t = 0f;
         timingRing.transform.localScale = Vector3.one;
@@ -385,6 +434,12 @@ public class TargetScript : MonoBehaviour, IPointerClickHandler
 
     IEnumerator MissEffect()
     {
+        if (missSFX != null)
+        {
+            Debug.Log($"Playing miss SFX: {missSFX.name}");
+            audioSource.PlayOneShot(missSFX, SettingsManager.SfxVolumeMultiplier);
+        }
+
         // Animate the miss effect: scale down and fade out over missDuration
         while (true)
         {
