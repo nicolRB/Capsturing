@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 2671032878836066652}
   - component: {fileID: 1643880949736883256}
   - component: {fileID: 3527583844720710362}
-  - component: {fileID: 888067311930417589}
+  - component: {fileID: 4626326056621394591}
   m_Layer: 0
   m_Name: SM_LPD_Floor_PavingFlagstone_01
   m_TagString: Untagged
@@ -91,8 +91,8 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &888067311930417589
-MeshCollider:
+--- !u!65 &4626326056621394591
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -109,7 +109,6 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -2173917219883641914, guid: 59f52ce4fe6b4b864dbba0923c851c01, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 4.000001, y: 0.2, z: 4.000001}
+  m_Center: {x: 0, y: 0.1, z: 0}

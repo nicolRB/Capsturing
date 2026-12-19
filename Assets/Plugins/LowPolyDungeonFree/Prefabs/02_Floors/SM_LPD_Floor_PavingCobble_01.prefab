@@ -11,8 +11,8 @@ GameObject:
   - component: {fileID: 3034254747739091144}
   - component: {fileID: 6267706233036776710}
   - component: {fileID: 933155176483658582}
-  - component: {fileID: 5961563742860125543}
   - component: {fileID: -4023924951329269611}
+  - component: {fileID: 1676627045273145383}
   m_Layer: 0
   m_Name: SM_LPD_Floor_PavingCobble_01
   m_TagString: Untagged
@@ -92,8 +92,21 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &5961563742860125543
-MeshCollider:
+--- !u!114 &-4023924951329269611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6970287459142192986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7144dcc67d6d4940ad81dfaaa5196b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GameCore::SurfaceType
+  surfaceName: Stone
+--- !u!65 &1676627045273145383
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -110,20 +123,6 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 9031313422223577726, guid: ee6c2e28f54770211556a567a6b16aab, type: 3}
---- !u!114 &-4023924951329269611
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6970287459142192986}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b7144dcc67d6d4940ad81dfaaa5196b5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GameCore::SurfaceType
-  surfaceName: Stone
+  serializedVersion: 3
+  m_Size: {x: 4.000001, y: 0.2, z: 4.000001}
+  m_Center: {x: 0, y: 0.1, z: 0}
